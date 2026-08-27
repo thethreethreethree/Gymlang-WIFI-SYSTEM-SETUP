@@ -77,9 +77,13 @@ check("the sign-in page loads in a real browser", /sign in/i.test(await page.tit
 
 await page.fill('input[type="email"], input[name="email"]', email);
 await page.fill('input[type="password"], input[name="password"]', password);
+// Selected by the words a person reads, not by an attribute. The login form has
+// TWO submit buttons — "Sign in" and "Create account" — told apart only by
+// their formAction, and neither carries type="submit". Clicking the wrong one
+// would have created a second account instead of signing in.
 await Promise.all([
   page.waitForURL((u) => !/\/login/.test(u.toString()), { timeout: 30_000 }).catch(() => {}),
-  page.click('button[type="submit"]'),
+  page.getByRole("button", { name: /^sign in$/i }).click(),
 ]);
 
 const landedOn = new URL(page.url()).pathname;
