@@ -59,7 +59,28 @@ const pending = [
   ...list("supabase/migrations", () => true),
 ];
 
-const sha = (rel) => crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex");
+/**
+ * Hash the NORMALISED content, not the bytes.
+ *
+ * Line endings are not part of what a migration means, and they change without
+ * anyone editing anything: these files were first applied from a tar upload with
+ * LF endings, then git checked the same files out with CRLF, and every hash
+ * moved. The runner correctly refused to continue — on a difference that was not
+ * a difference. Normalising CRLF to LF and trimming the trailing newline makes
+ * drift detection mean "someone edited an applied migration", which is the only
+ * thing it should ever mean.
+ */
+const sha = (rel) =>
+  crypto
+    .createHash("sha256")
+    .update(
+      fs
+        .readFileSync(path.join(ROOT, rel), "utf8")
+        .split(String.fromCharCode(13))
+        .join("")
+        .trimEnd(),
+    )
+    .digest("hex");
 
 /* ------------------------------------------------------------- run */
 
