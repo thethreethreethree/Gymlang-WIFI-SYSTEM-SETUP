@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { MEMBER_STATUSES } from "@/lib/members";
 import { checkinErrorMessage } from "@/lib/checkins";
 import { isUniqueViolation } from "@/lib/pg-errors";
+import { storeDocument } from "@/lib/uploads";
 
 export async function importMembers(formData: FormData) {
   const supabase = await createClient();
@@ -127,6 +128,62 @@ export async function assignDocument(formData: FormData) {
   }
   revalidatePath(`/dashboard/members/${member_id}`);
   redirect(`/dashboard/members/${member_id}`);
+}
+
+/**
+ * Attach the actual file to a member document.
+ *
+ * Until now member_documents recorded that a waiver was signed and could not
+ * hold the signed waiver — file_path existed in the schema and was never written
+ * by anything. This is the gap that closed.
+ *
+ * Authorisation is RLS's job on the way in (member_documents_write is
+ * owner/admin/manager/front_desk) and RLS's job again on the way out, in
+ * /documents/[id]/file. Neither place restates the rule.
+ */
+export async function attachMemberDocument(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const id = String(formData.get("id") ?? "");
+  const memberId = String(formData.get("member_id") ?? "");
+  const file = formData.get("file");
+  const back = `/dashboard/members/${memberId}`;
+
+  if (!id || !memberId) redirect(back);
+  if (!(file instanceof File) || file.size === 0) {
+    redirect(`${back}?error=` + encodeURIComponent("Pick a file to attach."));
+  }
+
+  // Read the row FIRST, under RLS. It tells us the gym the document belongs to,
+  // and it is also the authorisation check: a document this user may not see
+  // does not come back, so there is nothing to attach to.
+  const { data: rows } = await supabase
+    .from("member_documents")
+    .select("id, organization_id, member_id")
+    .eq("id", id)
+    .limit(1);
+  const doc = (rows ?? [])[0] as { organization_id: string; member_id: string } | undefined;
+  if (!doc) redirect(`${back}?error=` + encodeURIComponent("That document is no longer available."));
+
+  const stored = await storeDocument(doc.organization_id, doc.member_id, file);
+  if (!stored.ok) {
+    redirect(`${back}?error=` + encodeURIComponent("File " + stored.error));
+  }
+
+  const { error } = await supabase
+    .from("member_documents")
+    .update({ file_path: stored.file.relPath })
+    .eq("id", id);
+  if (error) {
+    redirect(`${back}?error=` + encodeURIComponent(error.message));
+  }
+
+  revalidatePath(back);
+  redirect(`${back}?ok=` + encodeURIComponent("File attached."));
 }
 
 export async function signMemberDocument(formData: FormData) {

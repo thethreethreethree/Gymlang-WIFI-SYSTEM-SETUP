@@ -42,6 +42,15 @@ const SIGNATURES: Array<{ ext: string; mime: string; test: (b: Buffer) => boolea
   // Deliberately NOT accepted. That is a real limitation, not an oversight.
 ];
 
+/** Documents may also be PDFs — a signed waiver usually is one. */
+const DOC_SIGNATURES: typeof SIGNATURES = [
+  ...SIGNATURES,
+  { ext: "pdf", mime: "application/pdf", test: (b) => b.subarray(0, 5).toString("latin1") === "%PDF-" },
+];
+
+/** Waivers scan at higher resolution than a logo, and PDFs carry fonts. */
+export const MAX_DOCUMENT_BYTES = 8_000_000;
+
 export interface StoredFile {
   /** Public URL path, served by nginx. */
   url: string;
@@ -87,4 +96,59 @@ export async function storeImage(
   await writeFile(abs, bytes);
 
   return { ok: true, file: { url: `/uploads/${relPath}`, relPath } };
+}
+
+/**
+ * Store a member document — a signed waiver, a medical clearance, a photo of one.
+ *
+ * Separate from storeImage because the accepted types and the size cap differ,
+ * NOT because the validation differs: the magic-byte check is the same rule
+ * applied to a wider set. Everything 02-BACKEND-BLUEPRINT §11 requires still
+ * holds — sniffed, capped, outside the deploy path, timestamped, and the
+ * client's filename used for nothing.
+ *
+ * The path convention is the one migration 0004's storage policies encoded and
+ * which its replacement comment preserves verbatim:
+ *     member-documents/<organization_id>/<member_id>/<file>
+ */
+export async function storeDocument(
+  orgId: string,
+  memberId: string,
+  file: File,
+): Promise<{ ok: true; file: StoredFile } | { ok: false; error: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(orgId) || !/^[0-9a-f-]{36}$/i.test(memberId)) {
+    return { ok: false, error: "internal error: bad member or gym reference." };
+  }
+  if (file.size === 0) return { ok: false, error: "that file was empty." };
+  if (file.size > MAX_DOCUMENT_BYTES) {
+    return {
+      ok: false,
+      error: `must be under ${(MAX_DOCUMENT_BYTES / 1_000_000).toFixed(0)} MB — that one is ${(file.size / 1_000_000).toFixed(1)} MB.`,
+    };
+  }
+
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const sig = DOC_SIGNATURES.find((s) => s.test(bytes));
+  if (!sig) return { ok: false, error: "must be a PDF, PNG, JPEG, GIF or WebP file." };
+
+  const name = `doc-${Date.now()}.${sig.ext}`;
+  const relPath = path.posix.join("member-documents", orgId, memberId, name);
+  const abs = path.join(uploadsRoot(), "member-documents", orgId, memberId, name);
+
+  await mkdir(path.dirname(abs), { recursive: true });
+  await writeFile(abs, bytes);
+
+  // The url is intentionally EMPTY. member-documents is never served by nginx,
+  // and a document is fetched by its ROW ID, not its path — /documents/<id>/file.
+  // Addressing by path would mean re-deriving "may this person see it" from the
+  // path itself; addressing by id lets RLS answer, which is the only copy of
+  // that rule (A13: ask the thing that owns it).
+  return { ok: true, file: { url: "", relPath } };
+}
+
+/** Content type for a stored document, derived from what was actually sniffed. */
+export function contentTypeFor(relPath: string): string {
+  const ext = relPath.split(".").pop()?.toLowerCase();
+  const hit = DOC_SIGNATURES.find((s) => s.ext === ext);
+  return hit?.mime ?? "application/octet-stream";
 }

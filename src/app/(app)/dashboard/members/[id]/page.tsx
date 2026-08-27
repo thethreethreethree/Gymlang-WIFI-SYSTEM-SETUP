@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { updateMemberStatus, assignDocument, signMemberDocument, assignSubscription, updateMemberNotes, updateSubscriptionStatus, renewSubscription, logMeasurement, awardPoints, logCommunication, createMemberInvoice, checkInMember, checkOutMember, updateMemberDetails, removeMemberDocument, addMemberToGroup, removeMemberFromGroup, rotateCheckInCode, deleteMember } from "../actions";
+import { updateMemberStatus, assignDocument, signMemberDocument, assignSubscription, updateMemberNotes, updateSubscriptionStatus, renewSubscription, logMeasurement, awardPoints, logCommunication, createMemberInvoice, checkInMember, checkOutMember, updateMemberDetails, removeMemberDocument, addMemberToGroup, removeMemberFromGroup, rotateCheckInCode, deleteMember, attachMemberDocument } from "../actions";
 import { DeleteMemberButton } from "@/components/DeleteMemberButton";
 import { MEMBER_STATUSES } from "@/lib/members";
 import { DOCUMENT_KINDS } from "@/lib/documents";
@@ -26,7 +26,7 @@ type Member = {
 };
 
 type DocTemplate = { id: string; title: string; kind: string };
-type MemberDoc = { id: string; kind: string; status: string; signed_at: string | null };
+type MemberDoc = { id: string; kind: string; status: string; signed_at: string | null; file_path: string | null };
 type PlanOpt = { id: string; name: string; price_cents: number; currency: string; interval: string };
 type Subscription = { id: string; status: string; current_period_end: string | null; plan: { name: string } | null };
 type Measurement = { id: string; recorded_at: string; weight_kg: number | null; body_fat_pct: number | null };
@@ -107,7 +107,7 @@ export default async function MemberDetailPage({
       .then((r) => (r.data ?? []) as unknown as Evt[]),
     supabase.from("document_templates").select("id, title, kind").eq("organization_id", orgId).eq("active", true).order("title", { ascending: true })
       .then((r) => (r.data ?? []) as unknown as DocTemplate[]),
-    supabase.from("member_documents").select("id, kind, status, signed_at").eq("member_id", id).order("created_at", { ascending: false })
+    supabase.from("member_documents").select("id, kind, status, signed_at, file_path").eq("member_id", id).order("created_at", { ascending: false })
       .then((r) => (r.data ?? []) as unknown as MemberDoc[]),
     supabase.from("plans").select("id, name, price_cents, currency, interval").eq("organization_id", orgId).eq("active", true).order("price_cents", { ascending: true })
       .then((r) => (r.data ?? []) as unknown as PlanOpt[]),
@@ -373,6 +373,37 @@ export default async function MemberDetailPage({
                   {d.kind} · <span className="text-ash">{d.status}</span>
                 </span>
                 <span className="flex items-center gap-2">
+                  {/* The file itself. Until now a document recorded that a waiver
+                      was signed and could not hold the signed waiver. */}
+                  {d.file_path ? (
+                    <a
+                      href={`/documents/${d.id}/file`}
+                      target="_blank"
+                      rel="noopener"
+                      className="text-xs text-gold underline"
+                    >
+                      View file
+                    </a>
+                  ) : (
+                    <form action={attachMemberDocument} className="flex items-center gap-1.5">
+                      <input type="hidden" name="id" value={d.id} />
+                      <input type="hidden" name="member_id" value={member.id} />
+                      <label htmlFor={`file-${d.id}`} className="sr-only">
+                        Attach a file to this {d.kind} document
+                      </label>
+                      <input
+                        id={`file-${d.id}`}
+                        type="file"
+                        name="file"
+                        required
+                        accept=".pdf,.png,.jpg,.jpeg,.gif,.webp"
+                        className="w-40 text-[11px] text-ash file:mr-2 file:rounded file:border-0 file:bg-onyx-2 file:px-2 file:py-1 file:text-[11px] file:text-ash"
+                      />
+                      <button className="rounded-md border border-iron px-2.5 py-1 text-xs font-medium hover:bg-onyx-2">
+                        Attach
+                      </button>
+                    </form>
+                  )}
                   {d.status === "pending" ? (
                     <form action={signMemberDocument}>
                       <input type="hidden" name="id" value={d.id} />

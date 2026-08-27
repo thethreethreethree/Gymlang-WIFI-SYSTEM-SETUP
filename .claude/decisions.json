@@ -282,6 +282,12 @@
       "question": "\"Individual QR codes\" — one durable code per purpose, or a batch of single-use codes?",
       "answer": "One durable code per purpose, per gym (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D045",
+      "question": "Day pass is done. Your original message also listed sign-in and session sign-in — what next?",
+      "answer": "Finish the remaining gap items first (Recommended)",
+      "status": "open"
     }
   ]
 }
