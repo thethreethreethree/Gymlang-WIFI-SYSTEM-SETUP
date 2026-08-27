@@ -88,6 +88,22 @@ while read -r _old new ref; do
   echo "[deploy] applying migrations"
   npm run db:migrate
 
+  # PostgREST caches the database schema at STARTUP and does not notice DDL.
+  # Every .rpc() in the app resolves against that cache, so a migration adding a
+  # function leaves the app calling something PostgREST swears does not exist:
+  #   "Could not find the function public.<name>(...) in the schema cache"
+  #
+  # This is not hypothetical. gym_qr_ensure was added by migration 0067 and the
+  # day-pass button on /dashboard/qr-codes failed with exactly that error until
+  # a reload was sent by hand on 2026-08-28 — the feature had been live and
+  # broken since the day it shipped, because nothing here told PostgREST.
+  #
+  # The reload is a NOTIFY on the channel PostgREST listens to. It is cheap,
+  # idempotent, and belongs immediately after migrations rather than in anyone's
+  # memory.
+  echo "[deploy] reloading the PostgREST schema cache"
+  psql "$DATABASE_URL" -q -c "notify pgrst, 'reload schema'"     && echo "[deploy]   schema cache reloaded"     || echo "[deploy]   WARNING: could not reload PostgREST — new functions may 404"
+
   echo "[deploy] restarting $UNIT"
   sudo systemctl restart "$UNIT"
   sleep 8
