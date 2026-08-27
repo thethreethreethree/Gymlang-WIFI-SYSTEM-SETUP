@@ -14,7 +14,8 @@
       "id": "D001",
       "question": "Ground-up §1.7 audit of the existing LUDUZO build, foundation-up, before adding anything",
       "answer": "CHOSEN by founder, then SILENTLY DROPPED when the migration task arrived. Never done. Not cancelled.",
-      "status": "open"
+      "status": "closed",
+      "closedEvidence": "Ground-up audit delivered across seven layers (toolchain, schema/tenancy, data integrity, API/auth, deployment, verification, presentation), with severities. Real findings fixed: user.email regression at 3 sites, fabricated capacity in 2 modules, CSV formula injection in 5 routes, 2 money totals summed over capped fetches. Two 'red' findings withdrawn after verification (member-documents, enumeration oracle)."
     },
     {
       "id": "D002",
@@ -178,6 +179,18 @@
       "id": "D027",
       "question": "Once you publish the DNS, email works. What should I do in the meantime?",
       "answer": "Finish the A24 sweep — find every total that lies at scale (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D028",
+      "question": "What next? (The DNS records are the only real blocker, and they're on your side.)",
+      "answer": "You publish DNS, I verify email end to end (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D029",
+      "question": "Records ④ and ⑤ are DMARC — reporting policy, not delivery. How many do you want to add now?",
+      "answer": "All five (Recommended)",
       "status": "open"
     }
   ]
