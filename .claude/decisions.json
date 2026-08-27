@@ -135,6 +135,30 @@
       "question": "C13 requires HTTPS before the app is reachable, but `luduzo.snapaweb.com` still doesn't resolve. Kit §05 §3 gives a way around that. Which do you want?",
       "answer": "Go live now on a nip.io hostname, swap to the real domain later (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D021",
+      "question": "The site is live. What should I do next?",
+      "answer": "Backups — close the biggest remaining gap (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D022",
+      "question": "A new signup currently lands on /portal with no gym and no prompt. How should that flow work?",
+      "answer": "Route by what the account actually has (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D023",
+      "question": "Signup said \"those details didn't match\" when the real answer was \"you already have an account\". What should it say?",
+      "answer": "Tell the truth on signup, stay generic on sign-in (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D024",
+      "question": "Your account email is `Johnsyramos@gmai.com` — missing the `l`. What do you want done?",
+      "answer": "Other",
+      "status": "open"
     }
   ]
 }

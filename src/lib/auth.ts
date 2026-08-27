@@ -144,8 +144,25 @@ export async function allow(kind: string, key: string, limit: number, window: st
 
 /* ─────────────────────────────────────────────────────────────────── flows */
 
-/** One message for every failure mode. §7: never reveal which one it was. */
+/**
+ * SIGN-IN keeps one message for every failure, because that is the surface where
+ * a wrong password must be indistinguishable from an unknown account (§7).
+ */
 export const GENERIC_FAILURE = "Those details didn't match. Check them and try again.";
+
+/**
+ * SIGN-UP does NOT. Founder decision 2026-08-27, after the generic message cost a
+ * real person real time: the account had been created on the first click, every
+ * later click said "those details didn't match", and there was no way to learn
+ * that the correct action was to sign in.
+ *
+ * 04-CONTENT-AND-MEDIA §5: an error must say "what went wrong and how to fix it".
+ * The honest tradeoff, stated rather than hidden: this makes the signup form a
+ * way to test whether an email is registered. That exposure is real, it is small,
+ * and it is the trade nearly every product makes — because the alternative is a
+ * dead end for the legitimate user, which is what actually happened.
+ */
+export const EMAIL_TAKEN = "That email already has an account. Sign in instead.";
 
 export interface AuthResult {
   ok: boolean;
@@ -167,9 +184,15 @@ export async function signUp(
   const created = await withAnon(async (db) =>
     db.one<{ id: string | null }>("select auth.register($1,$2,$3) as id", [email, hash, fullName]),
   );
-  // NULL means the email is taken. Same message as every other failure, so this
-  // surface cannot be used to find out who has an account.
-  if (!created?.id) return { ok: false, error: GENERIC_FAILURE };
+  if (!created?.id) {
+    // register() returns NULL for a duplicate email and only for that. Confirm it
+    // rather than assume, so a future failure mode cannot silently inherit this
+    // message — then say something the person can act on.
+    const existing = await withAnon(async (db) =>
+      db.one<{ id: string }>("select id from auth.user_for_login($1)", [email]),
+    );
+    return { ok: false, error: existing?.id ? EMAIL_TAKEN : GENERIC_FAILURE };
+  }
   return startSession(created.id);
 }
 
@@ -223,6 +246,27 @@ export async function userIdFromToken(token: string | undefined): Promise<string
     db.one<{ user_id: string | null }>("select auth.session_user($1) as user_id", [tokenHash(token)]),
   );
   return row?.user_id ?? null;
+}
+
+/**
+ * Resolve a session to id AND email, in one round trip.
+ *
+ * Separate from userIdFromToken on purpose: most requests only need the id, and
+ * the hot path should stay as cheap as it is. This is for the surfaces that
+ * genuinely display or export the address — the dashboard greeting, the portal
+ * header, and the member data export.
+ */
+export async function identityFromToken(
+  token: string | undefined,
+): Promise<{ id: string; email: string } | null> {
+  if (!token) return null;
+  const row = await withAnon(async (db) =>
+    db.one<{ user_id: string | null; email: string | null }>(
+      "select user_id, email from auth.session_identity($1)",
+      [tokenHash(token)],
+    ),
+  );
+  return row?.user_id ? { id: row.user_id, email: row.email ?? "" } : null;
 }
 
 /**

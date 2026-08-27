@@ -37,7 +37,11 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
 
   const feed = (feedData ?? []) as unknown as FeedRow[];
   const members = (memberData ?? []) as unknown as MemberOpt[];
-  const capacity = ((locData ?? []) as { capacity: number | null }[]).reduce((s, l) => s + (l.capacity ?? 0), 0) || 60;
+  // `|| 60` used to sit at the end of this line. With no location capacity set,
+// the card rendered "0 / 60 — 0% capacity" as though 60 were a configured limit.
+// 04-CONTENT-AND-MEDIA §1: honest absence beats invented presence. 0 now means
+// "not set", and the surface says so and points at where to fix it.
+const capacity = ((locData ?? []) as { capacity: number | null }[]).reduce((s, l) => s + (l.capacity ?? 0), 0);
   const occ = occupancy ?? 0;
 
   return (
@@ -62,8 +66,10 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
         {/* Stats + live feed */}
         <div className="flex flex-col gap-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <StatBlock label="In the arena now" value={occ} unit={`/ ${capacity}`}>
-              <div className="mt-3"><ProgressBar pct={(occ / capacity) * 100} /></div>
+            <StatBlock label="In the arena now" value={occ} unit={capacity > 0 ? `/ ${capacity}` : undefined}>
+              <div className="mt-3">{capacity > 0
+                ? <ProgressBar pct={(occ / capacity) * 100} />
+                : <span className="mono text-[11px] text-ash">No capacity set</span>}</div>
             </StatBlock>
             <StatBlock label="Check-ins today" value={todayCount ?? 0} />
             <StatBlock label="Guest passes" value={guestCount ?? 0} />

@@ -86,7 +86,11 @@ export default async function DashboardPage() {
     supabase.from("checkins").select("checked_in_at").gte("checked_in_at", todayStart).limit(2000),
   ]);
 
-  const capacity = ((locData ?? []) as { capacity: number | null }[]).reduce((s, l) => s + (l.capacity ?? 0), 0) || 60;
+  // `|| 60` used to sit at the end of this line. With no location capacity set,
+// the card rendered "0 / 60 — 0% capacity" as though 60 were a configured limit.
+// 04-CONTENT-AND-MEDIA §1: honest absence beats invented presence. 0 now means
+// "not set", and the surface says so and points at where to fix it.
+const capacity = ((locData ?? []) as { capacity: number | null }[]).reduce((s, l) => s + (l.capacity ?? 0), 0);
   const occ = occupancy ?? 0;
   const revToday = ((invToday ?? []) as { amount_cents: number }[]).reduce((s, i) => s + i.amount_cents, 0);
   const events = (eventsData ?? []) as unknown as Evt[];
@@ -137,10 +141,23 @@ export default async function DashboardPage() {
 
       {/* Live stat band */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatBlock label="In the arena now" value={occ} unit={`/ ${capacity}`} hero>
+        <StatBlock label="In the arena now" value={occ} unit={capacity > 0 ? `/ ${capacity}` : undefined} hero>
           <div className="mt-3">
-            <ProgressBar pct={(occ / capacity) * 100} />
-            <div className="mono mt-1.5 text-[11px] text-ash">{Math.round((occ / capacity) * 100)}% capacity</div>
+            {capacity > 0 ? (
+              <>
+                <ProgressBar pct={(occ / capacity) * 100} />
+                <div className="mono mt-1.5 text-[11px] text-ash">{Math.round((occ / capacity) * 100)}% capacity</div>
+              </>
+            ) : (
+              // An empty state that names the missing thing and the action, rather
+              // than a number nobody chose (04-CONTENT-AND-MEDIA §4).
+              <div className="mono text-[11px] text-ash">
+                No capacity set —{" "}
+                <Link href="/dashboard/locations" className="text-gold underline">
+                  set it on a location
+                </Link>
+              </div>
+            )}
           </div>
         </StatBlock>
         <StatBlock label="Check-ins today" value={checkinsToday ?? 0} />

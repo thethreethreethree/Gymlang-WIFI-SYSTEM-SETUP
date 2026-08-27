@@ -21,7 +21,7 @@
  */
 import { cookies } from "next/headers";
 import { postgrestFor } from "@/lib/postgrest";
-import { SESSION_COOKIE, userIdFromToken } from "@/lib/auth";
+import { SESSION_COOKIE, identityFromToken } from "@/lib/auth";
 
 /** Matches the fields the app actually reads off a Supabase user object. */
 export interface AppUser {
@@ -37,10 +37,15 @@ export async function createClient() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
 
-  // One session resolution per request. `userIdFromToken` returns null for an
-  // absent, unknown or expired token, and null becomes an `anon` JWT — which
-  // under RLS sees nothing. Failing closed is the default, not a branch.
-  const userId = await userIdFromToken(token);
+  // One session resolution per request. Returns null for an absent, unknown or
+  // expired token, and null becomes an `anon` JWT — which under RLS sees
+  // nothing. Failing closed is the default, not a branch.
+  //
+  // Resolves the EMAIL too. Returning only the id was a regression: three call
+  // sites read user.email, and the worst of them writes `account_email` into the
+  // member's own data export, where a blank field is silent.
+  const identity = await identityFromToken(token);
+  const userId = identity?.id ?? null;
   const rest = postgrestFor(userId);
 
   return {
@@ -55,8 +60,8 @@ export async function createClient() {
        * same shape is what lets those 131 sites stay untouched.
        */
       async getUser(): Promise<{ data: { user: AppUser | null }; error: null }> {
-        if (!userId) return { data: { user: null }, error: null };
-        return { data: { user: { id: userId } }, error: null };
+        if (!identity) return { data: { user: null }, error: null };
+        return { data: { user: { id: identity.id, email: identity.email } }, error: null };
       },
     },
   };
