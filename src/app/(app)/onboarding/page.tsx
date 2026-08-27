@@ -3,6 +3,16 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createGym } from "./actions";
 
+/**
+ * Its own title, rather than inheriting the site's. Browser tabs, bookmarks and
+ * a shared link all read this, and until now every route read the same thing.
+ */
+export const metadata = {
+  title: "Create your gym",
+  description: "Set up your gym in LUDUZO and start adding members.",
+};
+
+
 export const dynamic = "force-dynamic";
 
 export default async function OnboardingPage({

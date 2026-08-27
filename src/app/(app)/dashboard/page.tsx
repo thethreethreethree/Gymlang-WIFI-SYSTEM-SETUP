@@ -9,6 +9,15 @@ import {
   SectionLabel, btnGold, btnSecondary,
 } from "@/components/ui";
 
+/**
+ * Its own title, rather than inheriting the site's. Browser tabs, bookmarks and
+ * a shared link all read this, and until now every route read the same thing.
+ */
+export const metadata = {
+  title: "Dashboard",
+  description: "Today's check-ins, revenue, classes and everything that needs your attention.",
+};
+
 export const dynamic = "force-dynamic";
 
 type Membership = { role: string; status: string; organization: { name: string; slug: string } | null };

@@ -4,6 +4,16 @@ import { login, signup } from "./actions";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
+/**
+ * Its own title, rather than inheriting the site's. Browser tabs, bookmarks and
+ * a shared link all read this, and until now every route read the same thing.
+ */
+export const metadata = {
+  title: "Sign in",
+  description: "Sign in to your gym's LUDUZO command center, or create an account.",
+};
+
+
 export default async function LoginPage({
   searchParams,
 }: {

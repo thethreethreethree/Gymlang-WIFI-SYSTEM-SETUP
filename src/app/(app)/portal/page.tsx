@@ -9,6 +9,16 @@ import { Icon } from "@/components/Icon";
 import { SubmitButton } from "@/components/SubmitButton";
 import { claimRecords, signMyDocument, portalSignOut } from "./actions";
 
+/**
+ * Its own title, rather than inheriting the site's. Browser tabs, bookmarks and
+ * a shared link all read this, and until now every route read the same thing.
+ */
+export const metadata = {
+  title: "Your membership",
+  description: "Your gym pass, bookings, progress and account.",
+};
+
+
 export const dynamic = "force-dynamic";
 
 type MyMember = { id: string; first_name: string; last_name: string; qr_token: string | null; member_number: string | null; goals: string | null; organization: { name: string } | null };

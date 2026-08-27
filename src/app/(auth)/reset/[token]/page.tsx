@@ -5,6 +5,16 @@ import { resetIsValid } from "@/lib/auth";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 /**
+ * Its own title, rather than inheriting the site's. Browser tabs, bookmarks and
+ * a shared link all read this, and until now every route read the same thing.
+ */
+export const metadata = {
+  title: "Choose a new password",
+  description: "Set a new password for your LUDUZO account.",
+};
+
+
+/**
  * Choose a new password.
  *
  * The link is checked BEFORE the form renders. An expired or already-used link

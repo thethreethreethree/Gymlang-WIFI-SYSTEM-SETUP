@@ -49,7 +49,15 @@ const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://luduzo.178.104.130.
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "LUDUZO — Run your gym like an arena",
+  /**
+   * A template, so every page declares only its own short title and the suffix
+   * is never repeated by hand. `default` is what a route without its own title
+   * inherits — which is now the exception rather than the rule.
+   */
+  title: {
+    default: "LUDUZO — Run your gym like an arena",
+    template: "%s · LUDUZO",
+  },
   description:
     "Multi-tenant gym management. Memberships, classes, billing, and check-ins in one command center.",
   icons: {

@@ -204,6 +204,12 @@
       "question": "The handover names four new gaps. Which do you want closed next?",
       "answer": "metadataBase, sitemap and robots (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D032",
+      "question": "Section D is closed. What next while DNS is still pending?",
+      "answer": "Per-route titles and descriptions (Recommended)",
+      "status": "open"
     }
   ]
 }

@@ -3,6 +3,16 @@ import Link from "next/link";
 import { requestReset } from "./actions";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
+/**
+ * Its own title, rather than inheriting the site's. Browser tabs, bookmarks and
+ * a shared link all read this, and until now every route read the same thing.
+ */
+export const metadata = {
+  title: "Reset your password",
+  description: "Send yourself a link to choose a new LUDUZO password.",
+};
+
+
 export default function ForgotPage() {
   return (
     <main className="relative flex flex-1 items-center justify-center p-8">
