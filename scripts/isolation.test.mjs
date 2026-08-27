@@ -88,7 +88,7 @@ const tables = await catalog(`
 function bareInsertShouldPass(t) {
   if (!t.insert_check) return false;                 // no INSERT policy at all
   const others = (t.columns ?? []).filter((c) => c !== "organization_id");
-  return !others.some((c) => new RegExp(`\b${c}\b`).test(t.insert_check));
+  return !others.some((c) => new RegExp("\b" + c + "\b").test(t.insert_check));
 }
 
 check(`the catalog names ${tables.length} org-scoped tables to drive`, tables.length >= 60, String(tables.length));
