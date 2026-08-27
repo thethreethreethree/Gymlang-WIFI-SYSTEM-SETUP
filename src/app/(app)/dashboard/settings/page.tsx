@@ -67,7 +67,9 @@ export default async function SettingsPage({
         <ul className="flex flex-col gap-4">
           {orgs.map((r) => (
             <li key={r.organization!.id}>
-              <form action={updateOrganization} className="flex items-end gap-2 rounded-md border border-onyx bg-onyx p-4">
+              {/* flex-wrap: at 390px the Save button had nowhere to go and pushed the
+                  row 5px past the edge, so the whole page scrolled sideways. */}
+              <form action={updateOrganization} className="flex flex-wrap items-end gap-2 rounded-md border border-onyx bg-onyx p-4">
                 <input type="hidden" name="id" value={r.organization!.id} />
                 <div className="flex flex-1 flex-col gap-3">
                   <label className="flex flex-col gap-1 text-sm">
