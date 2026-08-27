@@ -1,0 +1,50 @@
+# /etc/systemd/system/luduzo.service
+#
+# Install:  sudo cp deploy/luduzo.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now luduzo
+#           systemctl is-active luduzo    # must say `active`, NOT `activating`
+#
+# Every line below that differs from the box's other units is deliberate and is
+# traced to 05-DEPLOYMENT-METHOD §4, read 2026-08-27.
+
+[Unit]
+Description=LUDUZO — multi-tenant gym management
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/home/deploy/luduzo
+
+Environment=NODE_ENV=production
+
+# PORT lives in the UNIT, not only in .env. §4: "Several runtimes read the port
+# from the process environment and silently fall back to a default — and the
+# default is very often a port a live site already holds."
+#
+# 3113 was bind-tested FREE on 2026-08-27 against a box whose highest app port
+# was 3112. §1: "the survey goes stale in minutes, not months" — six ports
+# appeared here in four days. RE-DERIVE before trusting this number:
+#   ss -tlnp | grep -oE ':[0-9]{2,5}\b' | tr -d : | sort -un
+#   grep -rhoE 'PORT=[0-9]+' /etc/systemd/system/ /home/deploy/*/.env
+#   grep -rhoE '127\.0\.0\.1:[0-9]+' /etc/nginx/
+Environment=PORT=3113
+
+# Secrets are read from a file written ON the box and never committed.
+EnvironmentFile=/home/deploy/luduzo/.env
+
+# LOOPBACK IS A FLAG, NOT AN ENV VAR. §4: "Next 16 ignores HOSTNAME and only
+# ExecStart=… -- -H 127.0.0.1 actually binds loopback." Without this the app
+# binds 0.0.0.0 and is reachable on the public IP regardless of nginx — which is
+# the single exposure the founder's own residuals queue records against
+# website-dev-sales on :3004, the only app on this box that does it.
+ExecStart=/usr/bin/env npm run start -- -H 127.0.0.1 -p 3113
+
+# ALWAYS, not on-failure. §4: "on-failure does not cover a clean termination
+# signal, which is exactly how a site stays down after a careless stop."
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

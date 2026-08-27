@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+#
+# post-receive hook for the bare repo at /home/deploy/luduzo.git
+#
+# `git push hetzner main` from a dev machine checks out, installs, builds,
+# migrates, restarts and health-checks. Modelled on the working hook at
+# ~/website-dev-sales.git/hooks/post-receive and on 05-DEPLOYMENT-METHOD,
+# read 2026-08-27.
+#
+# INSTALL — and note the trap the neighbouring hook records about ITSELF:
+# the hook that RUNS is the copy at $GITDIR/hooks/post-receive. Pushing a change
+# to deploy/post-receive updates the working tree and does NOTHING to the copy
+# that executes, so the deploy machinery is the one part of this system that
+# deploying cannot fix.
+#
+#   cat deploy/post-receive | ssh deploy@178.104.130.122 'cat > /home/deploy/luduzo.git/hooks/post-receive'
+#   ssh deploy@178.104.130.122 'chmod +x /home/deploy/luduzo.git/hooks/post-receive'
+#
+# REQUIRES a narrow sudo grant, so no password is ever stored here:
+#   deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart luduzo, \
+#     /usr/bin/systemctl start luduzo, /usr/bin/systemctl stop luduzo, \
+#     /usr/bin/systemctl status luduzo
+# Write it to /etc/sudoers.d/luduzo, chmod 440, and `visudo -c` BOTH that file
+# and the whole config — an invalid file there breaks sudo for everything.
+#
+# DELIBERATELY NOT HERE, and each for a recorded reason:
+#   - `npm run db:seed` — seeding wipes real content. First deploy only, by hand.
+#   - `pkill` / `killall` of any kind. This box runs eleven sites; an unscoped
+#     pattern kill takes live client sites down. systemctl, by unit name, always.
+#   - opening a firewall port. The app is loopback-only and reached through nginx.
+
+set -euo pipefail
+
+TARGET=/home/deploy/luduzo
+GITDIR=/home/deploy/luduzo.git
+BRANCH=main
+UNIT=luduzo
+PORT=3113
+NEIGHBOUR=https://snapaweb.com/
+BASELINE=/home/deploy/luduzo/.neighbour-baseline
+
+while read -r _old new ref; do
+  if [ "$ref" != "refs/heads/$BRANCH" ]; then
+    echo "[deploy] ignoring $ref (only $BRANCH deploys)"
+    continue
+  fi
+
+  # ── neighbour BASELINE, captured BEFORE anything changes ─────────────────
+  # §9: "They all return 200 now" proves nothing if one was already down when
+  # you arrived. A CHANGED code is the alarm, not a non-200 — some sites answer
+  # 307/308/401 by design.
+  before=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$NEIGHBOUR" || echo "000")
+  echo "[deploy] neighbour baseline: $NEIGHBOUR -> $before"
+
+  echo "[deploy] checking out $BRANCH"
+  git --work-tree="$TARGET" --git-dir="$GITDIR" checkout -f "$BRANCH"
+  cd "$TARGET"
+  # A hook runs with GIT_DIR set, which makes every later git command operate on
+  # the bare repo instead of the working tree. Clear it before anything else.
+  unset GIT_DIR GIT_WORK_TREE
+
+  if ! cmp -s "$TARGET/deploy/post-receive" "$GITDIR/hooks/post-receive"; then
+    echo "[deploy] ==============================================================="
+    echo "[deploy] WARNING: the INSTALLED hook differs from deploy/post-receive in"
+    echo "[deploy] the tree just pushed. This deploy ran the INSTALLED one."
+    echo "[deploy] ==============================================================="
+  fi
+
+  # §12: the production flag makes the package manager skip devDependencies, and
+  # the build needs them. Include dev explicitly, every time, on the server.
+  echo "[deploy] installing dependencies"
+  npm ci --include=dev
+
+  echo "[deploy] building ${new:0:7}"
+  npm run build
+
+  # Idempotent by construction (A12) and refuses to proceed on drift.
+  echo "[deploy] applying migrations"
+  npm run db:migrate
+
+  echo "[deploy] restarting $UNIT"
+  sudo systemctl restart "$UNIT"
+  sleep 8
+  # §4: a returned command is not a pass. `activating` means restart-looping.
+  state=$(systemctl is-active "$UNIT" || true)
+  [ "$state" = "active" ] || { echo "[deploy] FAILED: $UNIT is '$state', not active"; exit 1; }
+
+  # ── health check for CONTENT, not merely a 200 ───────────────────────────
+  # §9 / 06-VERIFICATION §1: a 200 proves a server responded and nothing else.
+  # "Sign in" is the real <h1> on /login, verified in the source, not invented.
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "http://127.0.0.1:$PORT/login")
+  body=$(curl -s --max-time 25 "http://127.0.0.1:$PORT/login")
+  echo "[deploy]   /login -> $code"
+  [ "$code" = "200" ] || { echo "[deploy] FAILED: /login returned $code"; exit 1; }
+  case "$body" in
+    *"Sign in"*) ;;
+    *) echo "[deploy] FAILED: /login was 200 and rendered no sign-in form"; exit 1 ;;
+  esac
+
+  # ── neighbour COMPARED, not re-asserted ──────────────────────────────────
+  after=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$NEIGHBOUR" || echo "000")
+  if [ "$after" != "$before" ]; then
+    # A transient 000 from a flaky link reads identically to an outage (§9), so
+    # re-check once before shouting.
+    sleep 3
+    after=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$NEIGHBOUR" || echo "000")
+  fi
+  if [ "$after" != "$before" ]; then
+    echo "[deploy] ⚠ NEIGHBOUR CHANGED: $NEIGHBOUR was $before, now $after — INVESTIGATE"
+    exit 1
+  fi
+  echo "[deploy] neighbour unchanged ($after)"
+  echo "$after" > "$BASELINE" 2>/dev/null || true
+
+  echo "[deploy] done — ${new:0:7} live on $UNIT:$PORT"
+done

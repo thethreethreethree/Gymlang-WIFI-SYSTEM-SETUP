@@ -1,21 +1,35 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Montserrat, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { NavigationProgress } from "@/components/NavigationProgress";
 
+// Fonts are VENDORED, not fetched. `next/font/google` downloads the face from a
+// third party AT BUILD TIME; 05-DEPLOYMENT-METHOD §12 records that doing so
+// "stopped a deploy dead" on a machine that could not reach that host, with an
+// error that reads like a code fault rather than a network one. Two further wins:
+// the build no longer depends on someone else's uptime, and we stop making a
+// third-party request on behalf of every visitor — a privacy question in the EU,
+// not only a performance one.
+//
+// Both files are the LATIN subset of the VARIABLE face, so one file covers the
+// whole weight range and `weight` is a range string rather than a list.
+// Re-vendor with: curl the css2 URL with a browser UA, take the /* latin */ src.
+
 // Display + UI + body face (design guide §3: Montserrat 500–900, no separate body face).
-const montserrat = Montserrat({
+const montserrat = localFont({
+  src: "./fonts/Montserrat-Variable.woff2",
   variable: "--font-montserrat",
-  weight: ["500", "600", "700", "800", "900"],
-  subsets: ["latin"],
+  weight: "500 900",
+  display: "swap",
 });
 
 // Numbers: currency, IDs, counts, timestamps, streaks (design guide §3).
-const jetbrains = JetBrains_Mono({
+const jetbrains = localFont({
+  src: "./fonts/JetBrainsMono-Variable.woff2",
   variable: "--font-jetbrains",
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
+  weight: "400 700",
+  display: "swap",
 });
 
 export const metadata: Metadata = {

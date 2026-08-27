@@ -16,13 +16,18 @@
     "test:pg-errors": "node --experimental-strip-types scripts/pg-errors.test.mjs",
     "test:env": "node --experimental-strip-types scripts/env.test.mjs",
     "test:checkins": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/checkins.test.mjs",
-    "test": "npm run test:theme && npm run test:billing && npm run test:pg-errors && npm run test:env && npm run test:checkins"
+    "test": "npm run test:theme && npm run test:billing && npm run test:pg-errors && npm run test:env && npm run test:checkins",
+    "db:migrate": "node scripts/migrate.mjs",
+    "test:db": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/db.test.mjs",
+    "test:authsql": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/auth.test.mjs",
+    "test:authflow": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/authflow.test.mjs"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.5.2",
-    "@supabase/supabase-js": "^2.49.0",
+    "@supabase/postgrest-js": "^2.112.4",
+    "@types/pg": "^8.23.1",
     "jsqr": "^1.4.0",
     "next": "16.2.9",
+    "pg": "^8.23.0",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4"
@@ -37,5 +42,8 @@
     "eslint-config-next": "16.2.9",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=22.23.1 <23"
   }
 }

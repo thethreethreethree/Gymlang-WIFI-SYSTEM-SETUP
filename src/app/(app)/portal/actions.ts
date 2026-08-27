@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { signOut, SESSION_COOKIE } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const LB_PER_KG = 2.20462;
@@ -33,8 +34,11 @@ export async function signMyDocument(formData: FormData) {
 }
 
 export async function portalSignOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Destroy the session row, then drop the cookie. Doing only the second
+  // would leave a live session behind that any copy of the token could reuse.
+  const store = await cookies();
+  await signOut(store.get(SESSION_COOKIE)?.value);
+  store.delete(SESSION_COOKIE);
   revalidatePath("/", "layout");
   redirect("/login");
 }

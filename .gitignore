@@ -25,3 +25,12 @@ Thumbs.db
 next-env.d.ts
 *.tsbuildinfo
 .vercel
+
+# build starter kit — carries live server access; never commit (kit rule, 00-START-HERE §6)
+BUILD-STARTER V2.2(MUST USE)/
+
+# local claude settings (carries the box address; never commit)
+.claude/settings.local.json
+
+# session state, not source
+.claude/.read-ledger.json

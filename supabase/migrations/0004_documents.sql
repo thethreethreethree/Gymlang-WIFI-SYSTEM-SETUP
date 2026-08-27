@@ -119,34 +119,28 @@ begin
 end$$;
 
 -- ============================================================================
--- ⚠ STORAGE (higher-uncertainty; validate manually after applying)
--- Private bucket; object path convention: {organization_id}/{member_id}/{file}.
--- Read = any active member of the org; write/delete = staff roles.
+-- STORAGE — REMOVED 2026-08-27 (Supabase -> Hetzner migration).
+--
+-- What was here: `insert into storage.buckets` for a private 'member-documents'
+-- bucket, plus two RLS policies on storage.objects. All three depend on the
+-- Supabase Storage schema, which does not exist on our own PostgreSQL.
+--
+-- THE RULES THEY ENCODED ARE NOT LOST. They move to an authenticated route
+-- handler (docs/HETZNER-MIGRATION-PLAN.md §8), which MUST reproduce them exactly:
+--
+--   path convention   member-documents/<organization_id>/<member_id>/<file>
+--   read              any ACTIVE MEMBER of that org           -> auth_org_ids()
+--   write/delete      owner | admin | manager | front_desk
+--                        -> auth_org_ids_for_roles(array[...]::app_role[])
+--
+-- The first path segment is the organization_id — that is what
+-- storage.foldername(name)[1] was checking, and what the handler must check.
+--
+-- auth_org_ids_for_roles() above is DELIBERATELY KEPT: it was defined for these
+-- storage policies, and the replacement checks call it.
+--
+-- ⚠ UNTIL THAT HANDLER EXISTS, member documents have NO ACCESS ENFORCEMENT.
+-- Nothing may be uploaded to it before then.
 -- ============================================================================
-insert into storage.buckets (id, name, public)
-  values ('member-documents', 'member-documents', false)
-  on conflict (id) do nothing;
-
-drop policy if exists member_docs_storage_read on storage.objects;
-create policy member_docs_storage_read on storage.objects for select to authenticated
-  using (
-    bucket_id = 'member-documents'
-    and (storage.foldername(name))[1] in (select x::text from auth_org_ids() as x)
-  );
-
-drop policy if exists member_docs_storage_write on storage.objects;
-create policy member_docs_storage_write on storage.objects for all to authenticated
-  using (
-    bucket_id = 'member-documents'
-    and (storage.foldername(name))[1] in (
-      select x::text from auth_org_ids_for_roles(
-        array['owner','admin','manager','front_desk']::app_role[]) as x)
-  )
-  with check (
-    bucket_id = 'member-documents'
-    and (storage.foldername(name))[1] in (
-      select x::text from auth_org_ids_for_roles(
-        array['owner','admin','manager','front_desk']::app_role[]) as x)
-  );
 
 -- End of 0004_documents.sql

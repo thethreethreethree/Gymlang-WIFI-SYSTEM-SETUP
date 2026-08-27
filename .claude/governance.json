@@ -1,0 +1,69 @@
+{
+  "_comment": [
+    "Governance guard configuration — DATA, not code. Owner-editable.",
+    "Built 2026-08-27 at the founder's explicit instruction, which is what 03-ANTI-FAULT",
+    "rule 3 requires before any self-policing infrastructure may exist.",
+    "",
+    "It exists because in one session the agent: cited 02/05/06/07 without reading them,",
+    "designed deployment with no in-tree runbook (§0.1), silently dropped a §1.7 audit the",
+    "founder had chosen, and grew a plan document to 404 lines past the 300-line cap.",
+    "Each control below maps to one of those, and to nothing else."
+  ],
+
+  "law": [
+    "BUILD-STARTER V2.2(MUST USE)/01-CONSTITUTION.md",
+    "BUILD-STARTER V2.2(MUST USE)/03-ANTI-FAULT.md"
+  ],
+
+  "_domains": "First matching pattern wins. Patterns are simple globs on the repo-relative path.",
+  "domains": [
+    {
+      "match": ["db/**", "supabase/**", "src/lib/db*", "src/lib/auth*", "src/lib/supabase/**", "scripts/migrate*", "**/*.sql"],
+      "docs": ["BUILD-STARTER V2.2(MUST USE)/BUILD STRUCTURE PLAN/02-BACKEND-BLUEPRINT.md"],
+      "why": "schema, migrations, auth, persistence, rate limiting, uploads, export"
+    },
+    {
+      "match": ["deploy/**", "**/*.service", "**/nginx*", "scripts/deploy*", "scripts/backup*", ".env.example", "next.config.ts"],
+      "docs": ["BUILD-STARTER V2.2(MUST USE)/BUILD STRUCTURE PLAN/05-DEPLOYMENT-METHOD.md"],
+      "why": "ports, loopback, systemd, build traps, backups, rollback"
+    },
+    {
+      "match": ["src/**/*.tsx", "src/**/*.jsx", "**/*.css"],
+      "docs": [
+        "BUILD-STARTER V2.2(MUST USE)/BUILD STRUCTURE PLAN/03-DESIGN-BLUEPRINT.md",
+        "BUILD-STARTER V2.2(MUST USE)/BUILD STRUCTURE PLAN/04-CONTENT-AND-MEDIA.md"
+      ],
+      "why": "tokens, typography, states, responsive posture, copy, claims discipline"
+    },
+    {
+      "match": ["scripts/*test*", "scripts/*verify*", "scripts/smoke*"],
+      "docs": ["BUILD-STARTER V2.2(MUST USE)/BUILD STRUCTURE PLAN/06-VERIFICATION.md"],
+      "why": "the four levels; your own test is the most likely thing to be wrong"
+    },
+    {
+      "match": ["docs/**/*.md", "README.md"],
+      "docs": [
+        "BUILD-STARTER V2.2(MUST USE)/00-START-HERE.md",
+        "BUILD-STARTER V2.2(MUST USE)/BUILD STRUCTURE PLAN/01-BUILD-SEQUENCE.md"
+      ],
+      "why": "plans and reports must trace to the sequence and the operating manual"
+    }
+  ],
+
+  "_protected": "Never writable by the agent. Rule-making is a human act between builds (03-ANTI-FAULT rule 1).",
+  "protected": [
+    "BUILD-STARTER V2.2(MUST USE)/**",
+    "CLAUDE.md",
+    "THINKX1.md",
+    "THINKX2.md",
+    "ThinkerThinker.md",
+    ".claude/governance.json"
+  ],
+
+  "_caps": "anti-fault rule 2: a tracking doc is a short checklist, not a second codebase.",
+  "docLineCap": 300,
+  "docLineWarn": 250,
+
+  "_coverage": "Fraction of a document's lines that must have been read this session for it to count as read. Defeats reading only the headings.",
+  "readCoverage": 0.9
+}

@@ -1,50 +1,24 @@
-"use client";
-
-import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-
-// Google / Apple sign-in. signInWithOAuth must run client-side (it redirects the
-// browser to the provider). Returns to /auth/callback, which exchanges the code.
-// INERT until the providers are enabled in the Supabase dashboard — until then the
-// provider redirect errors and the callback bounces back to /login with the message.
+/**
+ * Social sign-in — NOT AVAILABLE, and deliberately rendering nothing.
+ *
+ * This component used `supabase.auth.signInWithOAuth` and depended on providers
+ * configured in the Supabase dashboard. It was already inert (the comment it
+ * carried said so), and after the Hetzner migration it cannot work at all:
+ * Supabase is gone, and OAuth by definition means handing sign-in to Google or
+ * Apple — a third-party service, which is the thing this migration exists to
+ * remove.
+ *
+ * It renders NOTHING rather than showing a button that cannot succeed. A control
+ * that looks available and is not is worse than its absence
+ * (04-CONTENT-AND-MEDIA §6: a claim the product does not honour).
+ *
+ * The file is kept, not deleted, because reinstating social sign-in is the
+ * founder's decision and not the agent's. Doing so needs an OAuth client of our
+ * own against each provider — real work, and a real dependency to accept.
+ *
+ * `NEXT_PUBLIC_OAUTH_ENABLED` still gates the call site in login/page.tsx, so
+ * nothing renders even if this is reinstated without that flag being set.
+ */
 export function OAuthButtons() {
-  const [busy, setBusy] = useState<string | null>(null);
-
-  const signIn = async (provider: "google" | "apple") => {
-    setBusy(provider);
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
-      });
-      if (error) {
-        window.location.href = `/login?error=${encodeURIComponent(error.message)}`;
-      }
-    } catch {
-      setBusy(null);
-      window.location.href = `/login?error=${encodeURIComponent("Could not start sign-in. Please try again.")}`;
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={() => signIn("google")}
-        disabled={busy !== null}
-        className="flex items-center justify-center gap-2 rounded-md border border-iron bg-onyx-2 px-4 py-2.5 text-sm font-semibold text-bone hover:border-gold disabled:opacity-60"
-      >
-        {busy === "google" ? "Redirecting…" : "Continue with Google"}
-      </button>
-      <button
-        type="button"
-        onClick={() => signIn("apple")}
-        disabled={busy !== null}
-        className="flex items-center justify-center gap-2 rounded-md border border-iron bg-onyx-2 px-4 py-2.5 text-sm font-semibold text-bone hover:border-gold disabled:opacity-60"
-      >
-        {busy === "apple" ? "Redirecting…" : "Continue with Apple"}
-      </button>
-    </div>
-  );
+  return null;
 }

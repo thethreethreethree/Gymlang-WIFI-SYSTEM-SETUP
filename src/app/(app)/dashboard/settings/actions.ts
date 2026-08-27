@@ -3,26 +3,30 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { storeImage } from "@/lib/uploads";
 
-// Upload one picked image to the public `brand` bucket and return its public URL.
-// Shared by the main logo and the dedicated PWA app icon — identical logic. Returns
-// {} when no file was picked (caller keeps the existing value). Old files are NOT
-// deleted (installed PWAs / cached manifests reference them by URL; deleting 404s
-// their icon).
+// Store one picked image and return the URL nginx will serve it from.
+//
+// Was Supabase Storage; now our own disk under UPLOADS_DIR, OUTSIDE the deploy
+// path so `git push` can never delete an owner's logo (02-BACKEND-BLUEPRINT §11).
+// The validation got STRICTER in the move: the old version trusted `file.type`,
+// which is whatever the client claimed, and took the extension from the client's
+// filename. storeImage sniffs the magic bytes and derives the extension from
+// what it actually found.
+//
+// Returns {} when no file was picked (caller keeps the existing value). Old files
+// are NOT deleted — installed PWAs and cached manifests reference them by URL, so
+// deleting 404s their icon.
 async function uploadBrandImage(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  _supabase: Awaited<ReturnType<typeof createClient>>,
   orgId: string,
   file: FormDataEntryValue | null,
   kind: string,
 ): Promise<{ url?: string; error?: string }> {
   if (!(file instanceof File) || file.size === 0) return {};
-  if (!file.type.startsWith("image/")) return { error: "must be an image file." };
-  if (file.size > 2_000_000) return { error: "must be under 2 MB." };
-  const ext = ((file.name.split(".").pop() ?? "png").toLowerCase().replace(/[^a-z0-9]/g, "")) || "png";
-  const path = `${orgId}/${kind}-${Date.now()}.${ext}`;
-  const { error } = await supabase.storage.from("brand").upload(path, file, { upsert: true, contentType: file.type });
-  if (error) return { error: "upload failed — " + error.message };
-  return { url: supabase.storage.from("brand").getPublicUrl(path).data.publicUrl };
+  const stored = await storeImage("brand", orgId, kind, file);
+  if (!stored.ok) return { error: stored.error };
+  return { url: stored.file.url };
 }
 
 export async function updateOrganization(formData: FormData) {
