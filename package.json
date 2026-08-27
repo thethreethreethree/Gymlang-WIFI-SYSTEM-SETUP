@@ -24,12 +24,13 @@
     "test:csv": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/csv.test.mjs",
     "test:reset": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/reset.test.mjs",
     "test:firstweek": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/firstweek.test.mjs",
-    "test:box": "npm run test:db && npm run test:authsql && npm run test:authflow && npm run test:reset && npm run test:firstweek && npm run test:race && npm run test:money && npm run test:qr && npm run test:documents && npm run test:webhooks",
+    "test:box": "npm run test:db && npm run test:authsql && npm run test:authflow && npm run test:reset && npm run test:firstweek && npm run test:race && npm run test:money && npm run test:qr && npm run test:documents && npm run test:webhooks && npm run test:erasure",
     "test:race": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/capacity-race.test.mjs",
     "test:money": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/money.test.mjs",
     "test:qr": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/qr.test.mjs",
     "test:documents": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/documents.test.mjs",
-    "test:webhooks": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/webhooks.test.mjs"
+    "test:webhooks": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/webhooks.test.mjs",
+    "test:erasure": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/erasure.test.mjs"
   },
   "dependencies": {
     "@supabase/postgrest-js": "^2.112.4",
