@@ -228,6 +228,50 @@ r = await submit("recordSale", { product_id: product.id, quantity: "1" }, "");
 const stockAfterAnon = await oneA("select stock_quantity from products where id=$1", [product.id]);
 check("a caller with NO session cannot take stock", stockAfterAnon?.stock_quantity === 1, String(stockAfterAnon?.stock_quantity));
 
+/* ── 9. EVERY action, given rubbish ─────────────────────────────────────── */
+/* The twenty actions above were driven properly. These are driven badly, on
+ * purpose, and the only thing asserted is that none of them CRASHES.
+ *
+ * A 500 is not "the input was invalid" — the actions signal that by redirecting
+ * with ?error=. A 500 is an exception nobody caught: a missing null check, an
+ * unhandled parse, a query built from an empty string. It is a real defect no
+ * matter how silly the input was, because a real user WILL submit a half-empty
+ * form, and what they must get is a sentence naming what is missing, not a
+ * blank error page.
+ *
+ * Everything runs as gym A's owner, so a crash cannot be mistaken for a
+ * permission refusal. Destructive names are driven too — the point is what
+ * happens when they are called with nothing — and gym A is erased afterwards. */
+
+const skip = new Set([
+  "signout", "portalSignOut", "clearSessionCookie", // would end the session mid-suite
+  "login", "signup", "requestReset", "submitReset",  // pre-session, covered by test:authflow
+]);
+
+const crashed = [];
+let driven = 0;
+for (const [name, act] of byName) {
+  if (skip.has(name)) continue;
+  driven++;
+  try {
+    const fd = new FormData();
+    fd.set(`$ACTION_ID_${act.id}`, "");
+    // One plausible field, so the action gets past "nothing at all" and into
+    // its real body, where the interesting failures live.
+    fd.set("organization_id", A.org);
+    const res = await fetch(BASE + urlFor(act.route), {
+      method: "POST", redirect: "manual",
+      headers: { cookie: A.cookie, origin: BASE }, body: fd,
+    });
+    if (res.status >= 500) crashed.push(`${name} -> ${res.status}`);
+  } catch (err) {
+    crashed.push(`${name} (request failed: ${err instanceof Error ? err.message : err})`);
+  }
+}
+
+check(`all ${driven} server actions survive a half-empty form without crashing`,
+      crashed.length === 0, crashed.join("; "));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 console.log(`cleanup-org=${A.org},${B.org}`);
 process.exit(fail ? 1 : 0);
