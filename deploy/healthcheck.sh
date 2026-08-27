@@ -36,6 +36,26 @@ BACKUP_MAX_HOURS="${BACKUP_MAX_HOURS:-26}"
 CERT_MIN_DAYS="${CERT_MIN_DAYS:-14}"
 QUEUE_MAX_STUCK="${QUEUE_MAX_STUCK:-25}"
 
+# Only one check at a time. Observed on install: a manual run and the timer
+# fired in the same second, both read the state as "unknown", and both sent the
+# same alert. Duplicate alerts are the thing this script exists not to do, so
+# the second caller simply leaves rather than queueing behind the first — a
+# health check that waited would just report stale facts a moment later anyway.
+LOCK="${HEALTH_LOCK:-$STATE_DIR/health.lock}"
+mkdir -p "$(dirname "$LOCK")" 2>/dev/null || true
+# NOT `exec 9>"$LOCK" 2>/dev/null` — that form redirects stderr for the WHOLE
+# remaining script, not just this command, which silently swallowed every later
+# diagnostic and made the lock look broken when it was working.
+exec 9>"$LOCK"
+if command -v flock >/dev/null 2>&1; then
+  if ! flock -n 9; then
+    # Say so in the log. A run that exits silently is indistinguishable from a
+    # run that succeeded, which is the wrong thing for a health check to be.
+    echo "$(date -u '+%Y-%m-%dT%H:%M:%SZ')  skipped  another check was already running"       >> "${HEALTH_LOG:-$STATE_DIR/health.log}"
+    exit 0
+  fi
+fi
+
 NOW=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
 PROBLEMS=()
 
