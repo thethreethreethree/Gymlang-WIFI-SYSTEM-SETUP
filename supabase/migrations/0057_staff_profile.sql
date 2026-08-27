@@ -34,6 +34,15 @@ grant execute on function update_my_staff_profile(text, text) to authenticated;
 
 -- Recreate the member-facing directory with bio + specialties (CREATE OR REPLACE
 -- appends new columns; existing name/role consumers are unaffected).
+-- Replay safety (02-BACKEND-BLUEPRINT section 2, ThinkerThinker A12).
+-- `create or replace view` CANNOT remove a column, so replaying this file
+-- against a database where a LATER migration already widened the view fails
+-- with "cannot drop columns from view". That is exactly what happened on the
+-- first full replay: gym_staff_directory is defined in three separate
+-- migrations. Dropping first makes the file replayable from any state.
+-- CASCADE is safe here: nothing depends on these views, and 0000b_grants.sql
+-- re-applies every grant at the end of each run.
+drop view if exists gym_staff_directory cascade;
 create or replace view gym_staff_directory
 with (security_invoker = false) as
   select om.organization_id,

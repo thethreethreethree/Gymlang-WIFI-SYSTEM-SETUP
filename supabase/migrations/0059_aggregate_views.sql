@@ -28,6 +28,15 @@
 
 -- 1. Member loyalty balance (true sum). A member sees their own rows; staff see
 --    every member's balance in orgs they belong to.
+-- Replay safety (02-BACKEND-BLUEPRINT section 2, ThinkerThinker A12).
+-- `create or replace view` CANNOT remove a column, so replaying this file
+-- against a database where a LATER migration already widened the view fails
+-- with "cannot drop columns from view". That is exactly what happened on the
+-- first full replay: gym_staff_directory is defined in three separate
+-- migrations. Dropping first makes the file replayable from any state.
+-- CASCADE is safe here: nothing depends on these views, and 0000b_grants.sql
+-- re-applies every grant at the end of each run.
+drop view if exists member_points_balance cascade;
 create or replace view member_points_balance
 with (security_invoker = false) as
   select lt.member_id,
@@ -43,6 +52,7 @@ grant select on member_points_balance to authenticated;
 -- 2. Gym revenue summary (true lifetime totals). Staff-only: scoped to the caller's
 --    orgs. 'open' is the only unpaid invoice_status ('past_due' is a SUBSCRIPTION
 --    status — see 0033); 'void'/'uncollectible' are excluded from outstanding.
+drop view if exists gym_revenue_summary cascade;
 create or replace view gym_revenue_summary
 with (security_invoker = false) as
   select i.organization_id,
