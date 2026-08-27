@@ -74,6 +74,16 @@ while read -r _old new ref; do
   echo "[deploy] building ${new:0:7}"
   npm run build
 
+  # The runner needs the OWNER role (it creates schemas and functions), and the
+  # app's .env is the only place that url lives. npm does not load .env for a
+  # plain script, so source it explicitly. Caught before the first push: without
+  # this the hook fails at "DATABASE_URL is not set" after a successful build.
+  # No password travels here — ~/.pgpass supplies it.
+  set -a
+  # shellcheck disable=SC1091
+  . "$TARGET/.env"
+  set +a
+
   # Idempotent by construction (A12) and refuses to proceed on drift.
   echo "[deploy] applying migrations"
   npm run db:migrate
