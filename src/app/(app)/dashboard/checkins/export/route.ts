@@ -1,9 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-
-function csvCell(v: unknown): string {
-  const s = v == null ? "" : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
+import { csvCell, CSV_BOM } from "@/lib/csv";
 
 type Row = {
   checked_in_at: string;
@@ -39,7 +35,7 @@ export async function GET() {
   );
   const csv = [header, ...lines].join("\n");
 
-  return new Response(csv, {
+  return new Response(CSV_BOM + csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": 'attachment; filename="attendance.csv"',

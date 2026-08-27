@@ -32,6 +32,38 @@ async function clientKey(): Promise<string> {
   );
 }
 
+/**
+ * Where does this account belong?
+ *
+ * Three real cases, and sending everyone to one of them strands the other two:
+ *   staff        -> /dashboard   (has an organization_members row)
+ *   member       -> /portal      (has a member record claimed by their email)
+ *   neither      -> /onboarding  (a brand-new owner with no gym yet)
+ *
+ * The third case is why this exists. A new signup used to land on /portal with
+ * no gym, no data and no next action — technically working, and a dead end.
+ * AMD-006 layer 3: a feature that leaves the user unable to continue is
+ * incomplete, however correct its internals.
+ *
+ * link_my_member_records() runs FIRST (migration 0015): it claims any member
+ * rows whose email matches this account, so someone a gym pre-added as a member
+ * is recognised as one on their very first sign-in rather than being asked to
+ * create a gym.
+ */
+async function destinationFor(supabase: Awaited<ReturnType<typeof createClient>>) {
+  await supabase.rpc("link_my_member_records");
+
+  const { count: staff } = await supabase
+    .from("organization_members")
+    .select("id", { count: "exact", head: true });
+  if (staff && staff > 0) return "/dashboard";
+
+  const { count: member } = await supabase
+    .from("members")
+    .select("id", { count: "exact", head: true });
+  return member && member > 0 ? "/portal" : "/onboarding";
+}
+
 export async function login(formData: FormData) {
   const result = await signIn(
     String(formData.get("email") ?? ""),
@@ -46,15 +78,12 @@ export async function login(formData: FormData) {
   const store = await cookies();
   store.set(result.cookie.name, result.cookie.value, result.cookie.options);
 
-  // Route staff to the dashboard; members to the portal. This read happens with
-  // the session already set, so RLS answers as that user.
+  // This read happens with the session already set, so RLS answers as that user.
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("organization_members")
-    .select("id", { count: "exact", head: true });
+  const to = await destinationFor(supabase);
 
   revalidatePath("/", "layout");
-  redirect(count && count > 0 ? "/dashboard" : "/portal");
+  redirect(to);
 }
 
 export async function signup(formData: FormData) {
@@ -76,8 +105,11 @@ export async function signup(formData: FormData) {
   const store = await cookies();
   store.set(result.cookie.name, result.cookie.value, result.cookie.options);
 
+  const supabase = await createClient();
+  const to = await destinationFor(supabase);
+
   revalidatePath("/", "layout");
-  redirect("/portal");
+  redirect(to);
 }
 
 /** Shared by both sign-out actions so the cookie is cleared in exactly one way. */

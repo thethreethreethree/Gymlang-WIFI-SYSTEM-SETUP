@@ -16,11 +16,12 @@
     "test:pg-errors": "node --experimental-strip-types scripts/pg-errors.test.mjs",
     "test:env": "node --experimental-strip-types scripts/env.test.mjs",
     "test:checkins": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/checkins.test.mjs",
-    "test": "npm run test:theme && npm run test:billing && npm run test:pg-errors && npm run test:env && npm run test:checkins",
+    "test": "npm run test:theme && npm run test:billing && npm run test:pg-errors && npm run test:env && npm run test:checkins && npm run test:csv",
     "db:migrate": "node scripts/migrate.mjs",
     "test:db": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/db.test.mjs",
     "test:authsql": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/auth.test.mjs",
-    "test:authflow": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/authflow.test.mjs"
+    "test:authflow": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/authflow.test.mjs",
+    "test:csv": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/csv.test.mjs"
   },
   "dependencies": {
     "@supabase/postgrest-js": "^2.112.4",

@@ -140,7 +140,8 @@
       "id": "D021",
       "question": "The site is live. What should I do next?",
       "answer": "Backups — close the biggest remaining gap (Recommended)",
-      "status": "open"
+      "status": "closed",
+      "closedEvidence": "Same as D025 — backups were the chosen next step and are now proven by restore."
     },
     {
       "id": "D022",
@@ -159,6 +160,13 @@
       "question": "Your account email is `Johnsyramos@gmai.com` — missing the `l`. What do you want done?",
       "answer": "Other",
       "status": "open"
+    },
+    {
+      "id": "D025",
+      "question": "Three red flags: no backups, unlimited enumeration path, and member-documents with no access control. Which first?",
+      "answer": "Backups — install, schedule, and restore from one (Recommended)",
+      "status": "closed",
+      "closedEvidence": "Backups installed on the box: luduzo-backup.timer active+enabled (04:40 UTC daily, away from wds-backup 03:17), backup.sh run producing a 411KB/967-TOC-entry dump with a 76-row count logged, and RESTORED into a scratch database with 0 errors — 'The Arena' and both account emails read back out, scratch dropped."
     }
   ]
 }
