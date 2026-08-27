@@ -66,7 +66,11 @@ export default async function InvoicesPage({
 
       {orgs.length > 0 ? (
         <section className="grid gap-3 sm:grid-cols-2">
-          <form action={recordRefund} className="flex flex-col gap-2 rounded-md border border-onyx bg-onyx p-4">
+          {/* min-w-0: a GRID ITEM defaults to min-width:auto, so it refuses to shrink
+              below its content's intrinsic width and pushed 20px past the screen at
+              390px. This is the standard fix, and the reason the page scrolled
+              sideways even after the inputs inside it were made to wrap. */}
+          <form action={recordRefund} className="flex min-w-0 flex-col gap-2 rounded-md border border-onyx bg-onyx p-4">
             <span className="text-sm font-medium">Record a refund</span>
             <OrgPicker orgs={orgs} />
             <div className="flex gap-2">
@@ -75,7 +79,7 @@ export default async function InvoicesPage({
             </div>
             <button className="self-start rounded-md border border-iron px-3 py-1.5 text-xs font-medium hover:border-gold hover:text-gold">Record refund</button>
           </form>
-          <form action={suspendOverdue} className="flex flex-col justify-between gap-2 rounded-md border border-onyx bg-onyx p-4">
+          <form action={suspendOverdue} className="flex min-w-0 flex-col justify-between gap-2 rounded-md border border-onyx bg-onyx p-4">
             <div>
               <span className="text-sm font-medium">Auto-suspension</span>
               <p className="mt-1 text-xs text-ash">Freeze active members who have a past-due invoice.</p>
