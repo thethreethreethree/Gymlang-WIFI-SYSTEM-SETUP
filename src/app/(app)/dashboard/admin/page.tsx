@@ -12,11 +12,12 @@ type Org = {
 };
 type ApiKey = { id: string; name: string; key_prefix: string; revoked: boolean; last_used_at: string | null };
 type Webhook = { id: string; url: string; event_types: string[]; active: boolean };
+type WebhookHealth = { webhook_id: string; pending: number; retrying: number; dead: number; delivered: number; last_delivered_at: string | null; last_error: string | null };
 
 const TIERS = ["free", "starter", "pro", "enterprise"];
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
-  const { error, ok } = await searchParams;
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; secret?: string }> }) {
+  const { error, ok, secret } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -34,6 +35,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const keys = (keyData ?? []) as unknown as ApiKey[];
   const { data: whData } = await supabase.from("webhooks").select("id, url, event_types, active").order("created_at", { ascending: false });
   const webhooks = (whData ?? []) as unknown as Webhook[];
+  // Counts come from the view, which computes them over the whole table. Fetching
+  // delivery rows here and counting them in JavaScript would silently cap at the
+  // page size and report a wrong number confidently (A24).
+  const { data: healthData } = await supabase.from("webhook_health").select("webhook_id, pending, retrying, dead, delivered, last_delivered_at, last_error");
+  const health = new Map(((healthData ?? []) as unknown as WebhookHealth[]).map((h) => [h.webhook_id, h]));
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-8">
@@ -127,19 +133,47 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <input name="event_types" aria-label="Event types (comma-separated)" placeholder="member.created, invoice.paid" className="min-w-0 flex-1 rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2" />
               <button className="rounded-md bg-gold px-4 py-2 text-sm font-medium text-black hover:opacity-90">Add</button>
             </form>
+            {secret ? (
+              <div className="flex flex-col gap-1 rounded-md border border-gold bg-onyx p-4">
+                <p className="text-sm font-medium text-gold">Signing secret — copy it now</p>
+                <code className="break-all rounded bg-onyx-2 px-2 py-1 font-mono text-xs">{secret}</code>
+                <p className="text-[11px] text-ash">
+                  This is shown once. Your endpoint uses it to check the <code className="font-mono">X-Luduzo-Signature</code> header
+                  and confirm a request really came from us. Store it somewhere safe; we cannot show it again.
+                </p>
+              </div>
+            ) : null}
             {webhooks.length > 0 ? (
               <ul className="flex flex-col divide-y divide-onyx rounded-md border border-onyx">
-                {webhooks.map((w) => (
-                  <li key={w.id} className="flex items-center justify-between px-4 py-2 text-sm">
-                    <span className="min-w-0 truncate font-mono text-xs">{w.url} · {w.event_types.join(", ") || "all"}</span>
-                    <form action={deleteWebhook}><input type="hidden" name="id" value={w.id} />
-                      <button className="rounded-md border border-iron px-2 py-1 text-xs hover:border-gold hover:text-gold">Delete</button>
-                    </form>
-                  </li>
-                ))}
+                {webhooks.map((w) => {
+                  const h = health.get(w.id);
+                  const waiting = (h?.pending ?? 0) + (h?.retrying ?? 0);
+                  return (
+                    <li key={w.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                      <span className="flex min-w-0 flex-col">
+                        <span className="min-w-0 truncate font-mono text-xs">{w.url} · {w.event_types.join(", ") || "all events"}</span>
+                        <span className="text-[11px] text-ash">
+                          {!w.active ? "Paused · " : ""}
+                          {h?.delivered ? `${h.delivered} delivered` : "nothing sent yet"}
+                          {waiting > 0 ? ` · ${waiting} waiting` : ""}
+                          {h?.dead ? ` · ${h.dead} gave up` : ""}
+                        </span>
+                        {h?.last_error ? (
+                          <span className="truncate text-[11px] text-red-400">Last problem: {h.last_error}</span>
+                        ) : null}
+                      </span>
+                      <form action={deleteWebhook}><input type="hidden" name="id" value={w.id} />
+                        <button className="rounded-md border border-iron px-2 py-1 text-xs hover:border-gold hover:text-gold">Delete</button>
+                      </form>
+                    </li>
+                  );
+                })}
               </ul>
             ) : null}
-            <p className="text-[10px] text-ash">Registration only — event delivery requires a background job runner (not implemented).</p>
+            <p className="text-[10px] text-ash">
+              We POST each event as JSON, signed with your secret, and retry a failing endpoint
+              for about a day before giving up. The address must be https and publicly reachable.
+            </p>
           </section>
         </>
       ) : null}

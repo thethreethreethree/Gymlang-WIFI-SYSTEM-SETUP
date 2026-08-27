@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { randomBytes } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
+import { checkWebhookUrl } from "@/lib/webhooks";
 
 export async function updateOrgSettings(formData: FormData) {
   const supabase = await createClient();
@@ -76,10 +78,27 @@ export async function addWebhook(formData: FormData) {
   const url = String(formData.get("url") ?? "").trim();
   const events = String(formData.get("event_types") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   if (!organization_id || !url) redirect("/dashboard/admin?error=" + encodeURIComponent("Webhook URL is required."));
-  const { error } = await supabase.from("webhooks").insert({ organization_id, url, event_types: events });
+
+  // The address is checked HERE, at the moment it is typed, and again by the
+  // runner before every send. This copy exists so the owner is told no in
+  // words instead of watching deliveries fail silently; the runner's copy
+  // exists because a name that is safe today can resolve elsewhere tomorrow.
+  // Neither one is redundant. See src/lib/webhooks.ts for what this refuses
+  // and why — in short, without it a webhook pointed at 127.0.0.1 would make
+  // this server fetch its own PostgREST on the sender's behalf.
+  const verdict = checkWebhookUrl(url);
+  if (!verdict.ok) redirect("/dashboard/admin?error=" + encodeURIComponent(verdict.error ?? "That address cannot receive webhooks."));
+
+  // Every delivery is signed so the receiver can prove it came from us. A
+  // webhook without a secret is signed with nothing, which any stranger can
+  // reproduce — so the secret is generated here rather than left null, and
+  // shown to the owner once on the next screen.
+  const secret = "whsec_" + randomBytes(24).toString("base64url");
+
+  const { error } = await supabase.from("webhooks").insert({ organization_id, url, event_types: events, secret });
   if (error) redirect("/dashboard/admin?error=" + encodeURIComponent(error.message));
   revalidatePath("/dashboard/admin");
-  redirect("/dashboard/admin");
+  redirect("/dashboard/admin?secret=" + encodeURIComponent(secret));
 }
 
 export async function deleteWebhook(formData: FormData) {

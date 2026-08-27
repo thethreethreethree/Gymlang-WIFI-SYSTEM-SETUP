@@ -288,6 +288,12 @@
       "question": "Day pass is done. Your original message also listed sign-in and session sign-in — what next?",
       "answer": "Finish the remaining gap items first (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D046",
+      "question": "Webhook delivery is the last unbuilt item besides email. How do you want it handled?",
+      "answer": "Build it properly — queue, retries, signing, SSRF guard (Recommended)",
+      "status": "open"
     }
   ]
 }
