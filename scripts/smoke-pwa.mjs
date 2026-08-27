@@ -17,7 +17,7 @@
 // Exit code 0 = all pass, 1 = a check failed.
 // ============================================================================
 
-const BASE = (process.argv[2] || "https://luduzo.vercel.app").replace(/\/$/, "");
+const BASE = (process.argv[2] || "https://luduzo.snapaweb.com").replace(/\/$/, "");
 const SUPABASE_LOGO = process.argv[3] || null;
 const q = (o) => new URLSearchParams(o).toString();
 
