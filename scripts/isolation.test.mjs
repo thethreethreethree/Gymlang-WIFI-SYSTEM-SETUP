@@ -55,12 +55,16 @@ check("two gyms exist", !!A.org && !!B.org);
 
 const tables = await catalog(`
   select c.relname as table,
-         exists (
-           select 1 from pg_policy p
-            where p.polrelid = c.oid
-              and p.polcmd in ('a', '*')                       -- INSERT or ALL
-              and ('authenticated'::regrole = any(p.polroles) or p.polroles = '{0}')
-         ) as owner_may_insert
+         (select string_agg(pg_get_expr(p.polwithcheck, p.polrelid), ' AND ')
+            from pg_policy p
+           where p.polrelid = c.oid
+             and p.polcmd in ('a', '*')                        -- INSERT or ALL
+             and ('authenticated'::regrole = any(p.polroles) or p.polroles = '{0}')
+         ) as insert_check,
+         (select array_agg(col.column_name::text)
+            from information_schema.columns col
+           where col.table_schema = 'public' and col.table_name = c.relname
+         ) as columns
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
@@ -68,6 +72,24 @@ const tables = await catalog(`
                   where col.table_schema = 'public' and col.table_name = c.relname
                     and col.column_name = 'organization_id')
    order by c.relname`);
+
+/**
+ * Can a bare `insert (organization_id)` be EXPECTED to satisfy this table's
+ * write policy?
+ *
+ * Only when the policy asks about nothing else. internal_messages demands
+ * `from_user = auth.uid()` and member_workout_logs demands the row belong to a
+ * member linked to the caller — both entirely correct, and both impossible for
+ * a one-column insert to satisfy. An earlier version of this suite reported
+ * those two as defects, which would have led to "fixing" two policies that were
+ * right. The expectation is now derived from the policy's own text rather than
+ * from the mere existence of a policy.
+ */
+function bareInsertShouldPass(t) {
+  if (!t.insert_check) return false;                 // no INSERT policy at all
+  const others = (t.columns ?? []).filter((c) => c !== "organization_id");
+  return !others.some((c) => new RegExp(`\b${c}\b`).test(t.insert_check));
+}
 
 check(`the catalog names ${tables.length} org-scoped tables to drive`, tables.length >= 60, String(tables.length));
 
@@ -95,8 +117,10 @@ async function tryInsert(userId, table, org) {
 const leaks = [];
 const denied = [];
 const readable = [];
+const conditional = [];
 
-for (const { table, owner_may_insert } of tables) {
+for (const t of tables) {
+  const { table } = t;
   // 1. gym B may not write a row belonging to gym A. No exceptions, ever.
   const foreign = await tryInsert(B.userId, table, A.org);
   if (foreign !== "rls") leaks.push(`${table} (${foreign ?? "INSERT SUCCEEDED"})`);
@@ -108,9 +132,12 @@ for (const { table, owner_may_insert } of tables) {
 
   // 3. the other direction: a policy that denies everyone is not isolation,
   //    it is a broken table. Only asserted where an INSERT policy exists.
-  if (owner_may_insert) {
+  if (bareInsertShouldPass(t)) {
     const own = await tryInsert(B.userId, table, B.org);
     if (own === "rls") denied.push(table);
+  } else if (t.insert_check) {
+    // Reported, not asserted: the policy legitimately wants more than a gym id.
+    conditional.push(table);
   }
 }
 
@@ -118,8 +145,9 @@ check(`no gym can write a row into another gym's ${tables.length} tables`,
       leaks.length === 0, leaks.join("; "));
 check(`no gym can read another gym's rows in any of the ${tables.length} tables`,
       readable.length === 0, readable.join("; "));
-check("no table refuses its own owner despite having a policy that permits them",
+check("no table refuses its own owner where its policy asks only for a gym id",
       denied.length === 0, denied.join("; "));
+console.log(`  · ${conditional.length} table(s) require more than a gym id to write — not asserted, by design: ${conditional.join(", ")}`);
 
 /* ── update and delete, on a table that actually has a row ──────────────── */
 
