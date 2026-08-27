@@ -1,6 +1,9 @@
 # LUDUZO — handover
 
-**Live:** https://luduzo.178.104.130.122.nip.io (staging hostname; see §7)
+**Live:** https://luduzo.snapaweb.com
+**Also serving:** https://luduzo.178.104.130.122.nip.io — the staging name, kept
+deliberately so links and bookmarks made before the move still work. One
+certificate covers both. Retiring it is a decision, not a cleanup task.
 **Written:** 2026-08-27, against `07-HANDOVER-GATE.md`, read in full the same day.
 
 This is a checklist run honestly, not a status report. Where something is
@@ -83,6 +86,14 @@ pg_restore -h 127.0.0.1 -U luduzo_owner -d luduzo_restore --no-owner --no-privil
 # check it, THEN swap. Never restore over a live database to "see if it worked".
 ```
 
+## 3a. Changing the site's hostname
+
+`NEXT_PUBLIC_APP_URL` in `~/luduzo/.env`, then **rebuild**:
+`cd ~/luduzo && npm run build && sudo systemctl restart luduzo`. Add the name to
+`server_name` in `/etc/nginx/sites-available/luduzo` first, then
+`certbot --nginx -d <each name> --expand`. `deploy/phase9-real-domain.sh` does
+the whole sequence and baselines the neighbours either side of it.
+
 ## 4. Where the secrets live (values are not in this file, or in git)
 
 | What | Where |
@@ -145,8 +156,12 @@ file contains a credential.
 - ✅ Unique title and description per route, via a `%s · LUDUZO` template —
   verified live: `/login` renders `Sign in · LUDUZO`, `/forgot` renders
   `Reset your password · LUDUZO`, each with its own description
-- ⚠️ **`NEXT_PUBLIC_APP_URL` is baked in at BUILD time.** Moving to
-  `luduzo.snapaweb.com` needs a rebuild, not just an `.env` edit and a restart.
+- ✅ Moved to `luduzo.snapaweb.com` 2026-08-28. Verified from outside the box:
+  valid certificate, `Sign in · LUDUZO` in the tab, sitemap and `og:image` both
+  resolving to the real domain.
+- ⚠️ **`NEXT_PUBLIC_APP_URL` is baked in at BUILD time** — confirmed in practice
+  during the move. Changing the hostname means editing `.env` **and rebuilding**;
+  an `.env` edit plus a restart changes nothing and reads as a caching mystery.
 
 ### E · Data safety
 - ✅ Scheduled: `luduzo-backup.timer`, 04:40 UTC daily, away from the box's other jobs

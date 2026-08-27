@@ -228,6 +228,18 @@
       "question": "Can a gym sell a product it doesn't have in stock? `record_sale` currently allows it and lets stock go negative.",
       "answer": "Refuse the sale, and say how many are left (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D036",
+      "question": "The A record is live now, which unblocks something separate from email. What should I do while you fix the DKIM value?",
+      "answer": "Move the site to luduzo.snapaweb.com (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D037",
+      "question": "The site is on its real domain. What next?",
+      "answer": "You fix the DKIM record, I verify email end to end (Recommended)",
+      "status": "open"
     }
   ]
 }

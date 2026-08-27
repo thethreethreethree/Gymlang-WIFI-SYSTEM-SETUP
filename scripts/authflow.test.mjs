@@ -10,7 +10,7 @@
  */
 import {
   signUp, signIn, signOut, userIdFromToken, requireUser,
-  hashPassword, verifyPassword, GENERIC_FAILURE, SESSION_COOKIE,
+  hashPassword, verifyPassword, GENERIC_FAILURE, EMAIL_TAKEN, SESSION_COOKIE,
 } from "../src/lib/auth.ts";
 
 const stamp = Date.now();
@@ -52,8 +52,11 @@ const resolved = await userIdFromToken(up.cookie?.value);
 check("the session cookie resolves back to that user", resolved === up.userId, `got ${resolved}`);
 
 const dupe = await signUp(EMAIL, PASS, "Impostor", `k-dupe-${stamp}`);
-check("signing up an existing email fails with the GENERIC message",
-      dupe.ok === false && dupe.error === GENERIC_FAILURE, dupe.error);
+// Founder decision D023: signup TELLS THE TRUTH, sign-in stays generic. The
+// generic message here was a dead end that cost a real person real time - the
+// account had been created on the first click and nothing said so.
+check("signing up an existing email says so, actionably",
+      dupe.ok === false && dupe.error === EMAIL_TAKEN, dupe.error);
 
 /* ── sign in ────────────────────────────────────────────────────────────── */
 
