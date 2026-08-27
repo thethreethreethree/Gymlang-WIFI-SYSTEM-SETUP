@@ -306,6 +306,36 @@
       "question": "The module sweep proves pages render but never clicks anything. How far do you want to go?",
       "answer": "Exercise the server actions (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D049",
+      "question": "What closes the most ground toward user-ready next?",
+      "answer": "You paste the DKIM record, I verify email end to end (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D050",
+      "question": "While you're at the DNS panel — what should I be doing?",
+      "answer": "Hold, and verify the moment you say it's saved (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D051",
+      "question": "Backups currently live on the same box as the database. What's acceptable?",
+      "answer": "Second Hetzner location — a Storage Box (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D052",
+      "question": "When the app, database or webhook runner stops, where should the alert go?",
+      "answer": "Email to you, once DKIM is live (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D053",
+      "question": "Human validation is the one row I cannot close myself. How do you want it handled?",
+      "answer": "I build the browser suite, you still do a pass (Recommended)",
+      "status": "open"
     }
   ]
 }

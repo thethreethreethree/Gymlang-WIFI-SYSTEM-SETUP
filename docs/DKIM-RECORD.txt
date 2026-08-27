@@ -1,0 +1,59 @@
+LUDUZO — the DKIM record to paste at Namecheap
+==============================================
+
+WHAT IS WRONG RIGHT NOW
+The TXT record at mail._domainkey.luduzo.snapaweb.com currently contains the
+literal sentence:
+
+    the DKIM string above (one line, no quotes)
+
+That was an instruction from my earlier message, pasted into the value box by
+mistake. The key itself was never published, so nothing signs.
+
+SPF, DMARC and the A record are all correct and need no changes.
+
+
+WHERE TO PUT IT
+  Namecheap -> Domain List -> snapaweb.com -> Manage -> Advanced DNS
+  Find the existing TXT record whose Host is  mail._domainkey.luduzo
+  EDIT that record (do not add a second one) and replace its value.
+
+  Type   : TXT Record
+  Host   : mail._domainkey.luduzo
+  TTL    : Automatic
+  Value  : the single line between the markers below
+
+
+VALUE — one line, no quotes, no line breaks
+-------------------------------8<-------------------------------
+v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlhlHoTvohbuYuFqXGBOMdOEPHd0/6idEHnTxA3XcRFv9TpXh17VdpXWp0BB3odQTRwFalK0uMo2DFJ4QRbz3hJvLH3LGNnmApjrVIJNJpYM2WQa8Z+4PfV8dIkIySnSkruB2IW3apPSB20H22xQRjm4GXDZL9MLX/wNW2Sfrm+jzFCczGNY63XZqxs9Sw6kmurEe4oPXJO+OpY2sTfaoETnAMoGS1ZJwwEnmWBY6zBDhoWZnHhNzFHNzVl0GP8O5/19NY3KjolY7Nnj7hj7aM97Yn7dQC+ms77/7v3uFF+Tm3HIY85K7IgT6OKUxdOfh+GnVx6yJmK39nzGtAIX+nQIDAQAB
+------------------------------->8-------------------------------
+
+It is 420 characters. Select the whole line in one go — a key that is short by
+even one character fails silently, and the failure looks identical to a key
+that is simply not there.
+
+
+THINGS THAT QUIETLY BREAK THIS
+  - Do NOT wrap it in quotes. Namecheap adds those itself.
+  - Do NOT let it break across lines. If your editor soft-wraps, that is fine;
+    an actual newline is not.
+  - Do NOT type "mail._domainkey.luduzo.snapaweb.com" in the Host box.
+    Namecheap appends snapaweb.com for you, so the host is
+    mail._domainkey.luduzo and nothing more.
+  - If Namecheap refuses the value for being over 255 characters, tell me — the
+    fix is to regenerate at 1024-bit instead of 2048-bit, which still works and
+    is still accepted everywhere, and I would rather do that than have you
+    fight the form.
+
+
+WHEN YOU HAVE SAVED IT
+Say so and I will verify, in this order:
+  1. that the record resolves and is the key, not the sentence
+  2. that the published key matches the private key on the box
+     (opendkim-testkey -d luduzo.snapaweb.com -s mail)
+  3. that a real password-reset email leaves the box, is signed, and arrives
+     with DKIM and SPF both passing
+
+Propagation is usually a few minutes at Namecheap. If it has not moved after
+thirty, that is worth knowing rather than waiting on.
