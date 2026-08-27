@@ -109,7 +109,13 @@ file contains a credential.
   database agrees with what both callers were told. `book_member_into_session`
   locks the session row with `select ... for update` before counting, and that
   lock holds under real concurrency — not just in the source. `npm run test:race`
-- ⚠️ **Untested:** POS sale, invoicing, gift cards, payroll, communications
+- ✅ **The money paths are proven.** POS sale and invoicing: integer cents
+  throughout, 2 × 1999 = 3998 exactly, currency carried, sales marked paid,
+  events emitted, a stranger refused. `npm run test:money`
+- ✅ **Overselling is refused.** Found by testing: `record_sale` had no stock
+  check and left stock at −4. Now a row lock, a refusal naming what is left, and
+  a CHECK constraint so no other path can go negative either.
+- ⚠️ **Untested:** gift cards, payroll, communications, member PWA beyond sign-in
 - ⚠️ **Untested:** console errors, because I cannot drive a browser
 
 ### B · Admin coverage — the deliverability test
