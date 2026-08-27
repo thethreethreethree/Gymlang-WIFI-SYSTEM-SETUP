@@ -19,7 +19,7 @@
 // Exit code 0 = all pass, 1 = a check failed.
 // ============================================================================
 
-const BASE = (process.argv[2] || "https://luduzo.vercel.app").replace(/\/$/, "");
+const BASE = (process.argv[2] || "https://luduzo.snapaweb.com").replace(/\/$/, "");
 
 let failed = 0;
 const check = async (name, fn) => {
