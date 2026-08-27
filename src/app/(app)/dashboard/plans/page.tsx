@@ -92,10 +92,13 @@ export default async function PlansPage({
         <form action={createPlan} className="flex flex-col gap-3 rounded-md border border-onyx bg-onyx p-4">
           <h2 className="text-sm font-medium">New plan</h2>
           <OrgPicker orgs={orgs} />
-          <div className="flex gap-3">
-            <input name="name" aria-label="Plan name" required placeholder="Plan name" className="flex-1 rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2" />
-            <input name="price" aria-label="Price" type="number" min="0" step="0.01" placeholder="Price" className="w-28 rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2" />
-            <select name="interval" aria-label="Billing interval" defaultValue="month" className="w-full rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2">
+          {/* Three controls in one row do not fit a phone, and the select
+              carried w-full - 100% of the container - so the row overflowed by
+              45px. Stacked below sm, side by side above it. */}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input name="name" aria-label="Plan name" required placeholder="Plan name" className="min-w-0 flex-1 rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2" />
+            <input name="price" aria-label="Price" type="number" min="0" step="0.01" placeholder="Price" className="w-full rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2 sm:w-28" />
+            <select name="interval" aria-label="Billing interval" defaultValue="month" className="min-w-0 w-full rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2 sm:flex-1">
               {PLAN_INTERVALS.map((i) => (
                 <option key={i} value={i}>
                   {i}

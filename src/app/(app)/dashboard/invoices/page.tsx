@@ -132,9 +132,13 @@ export default async function InvoicesPage({
         <form action={createInvoice} className="flex flex-col gap-3 rounded-md border border-onyx bg-onyx p-4">
           <h2 className="text-sm font-medium">New invoice</h2>
           <OrgPicker orgs={orgs} />
-          <div className="flex gap-3">
-            <input name="amount" aria-label="Invoice amount" type="number" min="0" step="0.01" required placeholder="Amount" className="flex-1 rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2" />
-            <input name="due_date" aria-label="Due date" type="date" className="w-full rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2" />
+          {/* Stacks on a phone. Side by side these overflowed by 55px: the date
+              input carried w-full, which is 100% of the CONTAINER and therefore
+              cannot share a row, and a date field also has a large intrinsic
+              width in Chromium. min-w-0 lets it shrink below that. */}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input name="amount" aria-label="Invoice amount" type="number" min="0" step="0.01" required placeholder="Amount" className="min-w-0 flex-1 rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2" />
+            <input name="due_date" aria-label="Due date" type="date" className="min-w-0 flex-1 rounded-md border border-iron px-3 py-2 text-sm bg-onyx-2" />
           </div>
           <button className="self-start rounded-md bg-gold px-4 py-2 text-sm font-medium text-black hover:opacity-90">
             Create invoice
