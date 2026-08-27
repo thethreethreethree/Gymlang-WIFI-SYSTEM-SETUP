@@ -300,6 +300,12 @@
       "question": "Nothing in LUDUZO can currently be deleted — no gym, no user. How should that be handled?",
       "answer": "Add a sanctioned erasure path (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D048",
+      "question": "The module sweep proves pages render but never clicks anything. How far do you want to go?",
+      "answer": "Exercise the server actions (Recommended)",
+      "status": "open"
     }
   ]
 }
