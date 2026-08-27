@@ -148,8 +148,10 @@ await removes("removeMemberFromGroup unlinks them", "removeMemberFromGroup",
 await adds("createTemplate adds a waiver template", "createTemplate",
   { organization_id: ORG, title: "Liability Waiver", kind: "waiver", body: "I agree to the terms." }, "document_templates");
 const tpl = await one("select id, active from document_templates where organization_id=$1", [ORG]);
+// `active` is the CURRENT state and the action writes !active — the form hands
+// back what it rendered. So "true" here means "it is on, switch it off".
 await sets("toggleTemplateActive retires it", "toggleTemplateActive",
-  { id: tpl?.id, active: "false" }, "document_templates", tpl?.id, "active", "false");
+  { id: tpl?.id, active: "true" }, "document_templates", tpl?.id, "active", "false");
 await adds("assignDocument gives the member a waiver", "assignDocument",
   { organization_id: ORG, member_id: M?.id, template_id: tpl?.id, kind: "waiver" }, "member_documents");
 const doc = await one("select id from member_documents where member_id=$1", [M?.id]);
@@ -208,7 +210,7 @@ await adds("createCoupon adds a coupon", "createCoupon",
   { organization_id: ORG, code: `SAVE${stamp}`, discount_type: "percent", discount_value: "10" }, "coupons");
 const CP = await one("select id from coupons where organization_id=$1", [ORG]);
 await sets("toggleCouponActive switches it off", "toggleCouponActive",
-  { id: CP?.id, active: "false" }, "coupons", CP?.id, "active", "false");
+  { id: CP?.id, active: "true" }, "coupons", CP?.id, "active", "false");
 
 /* ── inventory and equipment ────────────────────────────────────────────── */
 
@@ -224,7 +226,7 @@ const PR = await one("select id from products where organization_id=$1", [ORG]);
 await sets("adjustStock sets the count", "adjustStock",
   { id: PR?.id, stock_quantity: "7" }, "products", PR?.id, "stock_quantity", "7");
 await sets("toggleProductActive delists it", "toggleProductActive",
-  { id: PR?.id, active: "false" }, "products", PR?.id, "active", "false");
+  { id: PR?.id, active: "true" }, "products", PR?.id, "active", "false");
 
 /* ── maintenance ────────────────────────────────────────────────────────── */
 
