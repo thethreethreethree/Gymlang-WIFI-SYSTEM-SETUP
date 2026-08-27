@@ -30,7 +30,14 @@ export default async function LockersPage({ searchParams }: { searchParams: Prom
   const members = (memberData ?? []) as unknown as MemberOpt[];
 
   const active = rentals.filter((r) => r.status === "active");
-  const mrr = active.reduce((s, r) => s + r.monthly_fee_cents, 0);
+  // A24: summed over the first 300 rentals only. The 0065 view aggregates every
+  // row server-side; the capped sum remains as a fallback.
+  const { data: mrrView } = await supabase.from("gym_locker_mrr").select("mrr_cents");
+  const mrrCapped = active.reduce((s, r) => s + r.monthly_fee_cents, 0);
+  const mrr =
+    mrrView && mrrView.length
+      ? Number((mrrView[0] as { mrr_cents: number }).mrr_cents)
+      : mrrCapped;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-8">

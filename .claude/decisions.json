@@ -173,6 +173,12 @@
       "question": "Password recovery needs an email sender. `snapaweb.com` is already a verified relay client and no app is using its key. How should LUDUZO send?",
       "answer": "Onboard luduzo.snapaweb.com as its own sending domain",
       "status": "open"
+    },
+    {
+      "id": "D027",
+      "question": "Once you publish the DNS, email works. What should I do in the meantime?",
+      "answer": "Finish the A24 sweep — find every total that lies at scale (Recommended)",
+      "status": "open"
     }
   ]
 }

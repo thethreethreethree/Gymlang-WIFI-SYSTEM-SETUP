@@ -34,7 +34,19 @@ export default async function GiftCardsPage({ searchParams }: { searchParams: Pr
   const { data: memberData } = await supabase.from("members").select("id, first_name, last_name").order("last_name").limit(500);
   const members = (memberData ?? []) as unknown as MemberOpt[];
 
-  const outstanding = cards.filter((c) => c.active).reduce((s, c) => s + c.balance_cents, 0);
+  // A24: the client-side sum only ever saw the most recent 200 cards, so a gym
+  // with more was told the wrong OUTSTANDING LIABILITY — money, presented as
+  // fact. The 0065 view aggregates server-side over every row. The capped sum
+  // stays as a fallback for a database mid-migration, the same shape
+  // reports/page.tsx already uses.
+  const { data: liabView } = await supabase
+    .from("gym_gift_card_liability")
+    .select("outstanding_cents");
+  const outstandingCapped = cards.filter((c) => c.active).reduce((s, c) => s + c.balance_cents, 0);
+  const outstanding =
+    liabView && liabView.length
+      ? Number((liabView[0] as { outstanding_cents: number }).outstanding_cents)
+      : outstandingCapped;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-8">
