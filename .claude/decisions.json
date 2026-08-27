@@ -336,6 +336,12 @@
       "question": "Human validation is the one row I cannot close myself. How do you want it handled?",
       "answer": "I build the browser suite, you still do a pass (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D054",
+      "question": "You chose email alerts, which depend on the mail path that isn't working yet. How should the monitor behave until DKIM is fixed?",
+      "answer": "Build it now, write to disk, and start mailing once DKIM works (Recommended)",
+      "status": "open"
     }
   ]
 }
