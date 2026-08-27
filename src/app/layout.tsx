@@ -32,7 +32,23 @@ const jetbrains = localFont({
   display: "swap",
 });
 
+/**
+ * The absolute base every generated URL is resolved against.
+ *
+ * Without metadataBase, Next resolves openGraph images, canonical URLs and the
+ * share card against localhost — which looks perfectly correct in development
+ * and is wrong everywhere else. 05-DEPLOYMENT-METHOD §8: "Without it, sitemap,
+ * robots and share-card URLs all point at localhost — a silent failure that
+ * looks fine locally and is wrong everywhere else."
+ *
+ * NEXT_PUBLIC_APP_URL is baked in AT BUILD TIME, so changing it needs a REBUILD,
+ * not a restart. The fallback is the current staging hostname rather than
+ * localhost, so a build with no environment still produces reachable links.
+ */
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://luduzo.178.104.130.122.nip.io";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "LUDUZO — Run your gym like an arena",
   description:
     "Multi-tenant gym management. Memberships, classes, billing, and check-ins in one command center.",

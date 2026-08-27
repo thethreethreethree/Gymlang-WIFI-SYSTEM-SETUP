@@ -198,6 +198,12 @@
       "question": "DNS is still pending on your side. What should I do next?",
       "answer": "Write the handover document (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D031",
+      "question": "The handover names four new gaps. Which do you want closed next?",
+      "answer": "metadataBase, sitemap and robots (Recommended)",
+      "status": "open"
     }
   ]
 }
