@@ -132,8 +132,9 @@ file contains a credential.
   never be crawled or retained)
 - ✅ `sitemap.xml` — the three genuinely public routes, absolute URLs
 - ✅ `lang` attribute present; PWA manifest served per-request at `/portal/manifest`
-- ⚠️ Unique title/description **per route** is not done — the root metadata covers
-  everything, so `/login` and `/forgot` share the site's title
+- ✅ Unique title and description per route, via a `%s · LUDUZO` template —
+  verified live: `/login` renders `Sign in · LUDUZO`, `/forgot` renders
+  `Reset your password · LUDUZO`, each with its own description
 - ⚠️ **`NEXT_PUBLIC_APP_URL` is baked in at BUILD time.** Moving to
   `luduzo.snapaweb.com` needs a rebuild, not just an `.env` edit and a restart.
 
@@ -205,7 +206,7 @@ remains; 137+ assertions pass against the real box, including 23/23 RLS probes.
 **Deliverable to a paying gym: not yet**, and the remainder is:
 - *Missing and blocking* — password-reset email (DNS, with you)
 - *Genuinely missing, needs a decision* — off-box backups; member-document file
-  attachment; per-route titles and descriptions
+  attachment
 - *Not verified rather than missing* — the module-by-module admin walkthrough,
   and every visual, keyboard and responsive check, because I cannot see or
   operate a browser. **That is the largest single block of unverified surface in
