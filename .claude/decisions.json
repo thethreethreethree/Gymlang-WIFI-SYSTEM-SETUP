@@ -210,6 +210,12 @@
       "question": "Section D is closed. What next while DNS is still pending?",
       "answer": "Per-route titles and descriptions (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D033",
+      "question": "Three sections closed. What next?",
+      "answer": "Exercise the class-booking capacity race (Recommended)",
+      "status": "open"
     }
   ]
 }

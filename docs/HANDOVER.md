@@ -104,8 +104,12 @@ file contains a credential.
 - ✅ Signup → session → dashboard **driven in a real browser by the owner**
 - ✅ The first-week path (gym → location → member → check-in → check-out) driven
   end to end against the real database, rows read back: 15/15
-- ⚠️ **Untested:** class booking, POS sale, invoicing — the capacity/double-book
-  race in particular has **not** been exercised
+- ✅ **The capacity race is proven, by racing it.** Two concurrent bookings fired
+  at a session with one place: exactly one `booked`, one `waitlisted`, and the
+  database agrees with what both callers were told. `book_member_into_session`
+  locks the session row with `select ... for update` before counting, and that
+  lock holds under real concurrency — not just in the source. `npm run test:race`
+- ⚠️ **Untested:** POS sale, invoicing, gift cards, payroll, communications
 - ⚠️ **Untested:** console errors, because I cannot drive a browser
 
 ### B · Admin coverage — the deliverability test
