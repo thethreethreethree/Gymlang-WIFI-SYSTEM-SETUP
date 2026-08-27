@@ -30,6 +30,27 @@ const owner = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3 }
 const q = async (text, params) => (await owner.query(text, params)).rows;
 const throws = async (fn) => { try { await fn(); return null; } catch (e) { return e.message; } };
 
+/**
+ * Run inside one transaction, and ALWAYS roll back on failure before returning
+ * the connection. Releasing a client that is still in an aborted transaction
+ * poisons it for whoever gets it next — every later query comes back 25P02
+ * "current transaction is aborted", which looks like a product failure and is
+ * not one.
+ */
+const inTx = async (fn) => {
+  const c = await owner.connect();
+  try {
+    await c.query("begin");
+    await fn(c);
+    await c.query("commit");
+  } catch (e) {
+    try { await c.query("rollback"); } catch { /* connection already gone */ }
+    throw e;
+  } finally {
+    c.release();
+  }
+};
+
 /* ── two gyms, both with history ────────────────────────────────────────── */
 
 const a = await signUp(`erase-a-${stamp}@luduzo.test`, "a perfectly good password", "EraseA", `k-ea-${stamp}`);
@@ -54,32 +75,22 @@ check("both gyms have history to protect", beforeA > 0 && beforeB > 0, `A=${befo
 const upd = await throws(() => q("update events set event_type='tampered' where organization_id=$1", [orgA]));
 check("UPDATE on events is still refused", !!upd && /UPDATE is not permitted/.test(upd), upd ?? "it succeeded");
 
-const updInside = await throws(async () => {
-  const c = await owner.connect();
-  try {
-    await c.query("begin");
-    await c.query("select set_config('app.erasing_org',$1,true)", [orgA]);
-    await c.query("update events set event_type='tampered' where organization_id=$1", [orgA]);
-    await c.query("commit");
-  } finally { c.release(); }
-});
+const updInside = await throws(() => inTx(async (c) => {
+  await c.query("select set_config('app.erasing_org',$1,true)", [orgA]);
+  await c.query("update events set event_type='tampered' where organization_id=$1", [orgA]);
+}));
 check("UPDATE is refused EVEN with the erasure flag set — there is no exception path",
       !!updInside && /UPDATE is not permitted/.test(updInside), updInside ?? "it succeeded");
 
 const one = await throws(() => q("delete from events where organization_id=$1", [orgA]));
 check("deleting a live gym's events is refused", !!one && /sanctioned erasure/.test(one), one ?? "it succeeded");
 
-const forged = await throws(async () => {
-  const c = await owner.connect();
-  try {
-    await c.query("begin");
-    // Pretending to erase B while deleting A's rows — the exact abuse the
-    // per-row organization check exists to stop.
-    await c.query("select set_config('app.erasing_org',$1,true)", [orgB]);
-    await c.query("delete from events where organization_id=$1", [orgA]);
-    await c.query("commit");
-  } finally { c.release(); }
-});
+const forged = await throws(() => inTx(async (c) => {
+  // Pretending to erase B while deleting A's rows — the exact abuse the
+  // per-row organization check exists to stop.
+  await c.query("select set_config('app.erasing_org',$1,true)", [orgB]);
+  await c.query("delete from events where organization_id=$1", [orgA]);
+}));
 check("an erasure of one gym cannot delete another gym's events",
       !!forged && /may not delete an event belonging to/.test(forged), forged ?? "it succeeded");
 const stillA = (await q("select count(*)::int n from events where organization_id=$1", [orgA]))[0].n;
