@@ -167,6 +167,12 @@
       "answer": "Backups — install, schedule, and restore from one (Recommended)",
       "status": "closed",
       "closedEvidence": "Backups installed on the box: luduzo-backup.timer active+enabled (04:40 UTC daily, away from wds-backup 03:17), backup.sh run producing a 411KB/967-TOC-entry dump with a 76-row count logged, and RESTORED into a scratch database with 0 errors — 'The Arena' and both account emails read back out, scratch dropped."
+    },
+    {
+      "id": "D026",
+      "question": "Password recovery needs an email sender. `snapaweb.com` is already a verified relay client and no app is using its key. How should LUDUZO send?",
+      "answer": "Onboard luduzo.snapaweb.com as its own sending domain",
+      "status": "open"
     }
   ]
 }

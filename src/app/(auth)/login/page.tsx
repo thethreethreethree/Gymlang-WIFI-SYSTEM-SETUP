@@ -86,6 +86,15 @@ export default async function LoginPage({
             </button>
           </div>
           </form>
+
+          {/* A recovery path nobody can find is not a recovery path. Placed
+              directly under the buttons because that is where someone looks
+              the moment a sign-in fails. */}
+          <p className="mt-4 text-center text-sm">
+            <Link href="/forgot" className="text-ash underline hover:text-gold">
+              Forgot your password?
+            </Link>
+          </p>
         </div>
       </div>
     </main>

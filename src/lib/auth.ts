@@ -23,6 +23,7 @@
 import { randomBytes, scrypt as _scrypt, timingSafeEqual, createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { withAnon, withUser } from "@/lib/db";
+import { sendMail } from "@/lib/mail";
 
 const scrypt = promisify(_scrypt) as (
   password: string | Buffer,
@@ -246,6 +247,107 @@ export async function userIdFromToken(token: string | undefined): Promise<string
     db.one<{ user_id: string | null }>("select auth.session_user($1) as user_id", [tokenHash(token)]),
   );
   return row?.user_id ?? null;
+}
+
+/* ─────────────────────────────────────────────────────── password recovery */
+
+/**
+ * The message shown whether or not the address has an account.
+ *
+ * This is the surface where the generic answer is RIGHT — unlike signup, where
+ * it was a dead end. Here, saying "no account with that email" hands an attacker
+ * a membership oracle for a gym's member list, and the legitimate user loses
+ * nothing: they check their inbox either way.
+ */
+export const RESET_SENT =
+  "If that email has an account, a reset link is on its way. It expires in an hour.";
+
+/**
+ * Issue a reset link and mail it. ALWAYS returns the same message.
+ *
+ * The token is random and only its HASH is stored, exactly like a session — the
+ * table must be useless to whoever reads it. The idempotency key derives from the
+ * token, so a timed-out POST that is retried cannot send a second email.
+ */
+export async function requestPasswordReset(
+  email: string,
+  clientKey: string,
+  appUrl: string,
+): Promise<{ message: string }> {
+  // Tighter than login: a reset both writes AND sends mail, so an unlimited
+  // endpoint is a way to use us to spam somebody else's inbox.
+  if (!(await allow("reset", clientKey, 5, "1 hour"))) {
+    return { message: RESET_SENT };
+  }
+
+  const token = randomBytes(32).toString("base64url");
+  const row = await withAnon(async (db) =>
+    db.one<{ user_id: string | null }>(
+      "select auth.reset_request($1,$2,$3::interval) as user_id",
+      [email, tokenHash(token), "1 hour"],
+    ),
+  );
+
+  // No account: send nothing, say the same thing.
+  if (!row?.user_id) return { message: RESET_SENT };
+
+  const link = `${appUrl.replace(/\/$/, "")}/reset/${token}`;
+  await sendMail({
+    to: email,
+    subject: "Reset your LUDUZO password",
+    idempotencyKey: `reset-${tokenHash(token).slice(0, 32)}`,
+    text: [
+      "Someone asked to reset the password for this LUDUZO account.",
+      "",
+      "Open this link to choose a new one. It expires in one hour and can only be used once:",
+      link,
+      "",
+      "If this wasn't you, ignore this email — nothing has changed, and the link",
+      "stops working on its own.",
+    ].join("\n"),
+  });
+
+  return { message: RESET_SENT };
+}
+
+/** Is this link still good? Checked before rendering the form, not after. */
+export async function resetIsValid(token: string): Promise<boolean> {
+  if (!token) return false;
+  const row = await withAnon(async (db) =>
+    db.one<{ ok: boolean }>("select auth.reset_valid($1) as ok", [tokenHash(token)]),
+  );
+  return row?.ok === true;
+}
+
+/**
+ * Set the new password and consume the link.
+ *
+ * Every session for that user dies inside the same function (migration 0064). If
+ * the reason for the reset was that somebody else had the password, leaving
+ * their session alive would make the whole exercise theatre.
+ */
+export async function completePasswordReset(
+  token: string,
+  newPassword: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!token) return { ok: false, error: "That reset link is not valid." };
+  if (!newPassword || newPassword.length < 8) {
+    return { ok: false, error: "Your new password must be at least 8 characters." };
+  }
+
+  const hash = await hashPassword(newPassword);
+  const row = await withAnon(async (db) =>
+    db.one<{ ok: boolean }>("select auth.reset_consume($1,$2) as ok", [tokenHash(token), hash]),
+  );
+
+  if (row?.ok !== true) {
+    return {
+      ok: false,
+      // Names the likely cause AND the way forward (04-CONTENT-AND-MEDIA §5).
+      error: "That reset link has expired or was already used. Request a new one.",
+    };
+  }
+  return { ok: true };
 }
 
 /**
