@@ -88,7 +88,13 @@ const tables = await catalog(`
 function bareInsertShouldPass(t) {
   if (!t.insert_check) return false;                 // no INSERT policy at all
   const others = (t.columns ?? []).filter((c) => c !== "organization_id");
-  return !others.some((c) => new RegExp("\b" + c + "\b").test(t.insert_check));
+  // Tokenise the policy expression into identifiers and test membership. A
+  // word-boundary regex would be the obvious move and was the first attempt;
+  // inside a JS string the boundary escape kept collapsing to the BACKSPACE
+  // character, which matches nothing, so every table silently looked
+  // unconditional. Tokenising needs no escapes and is stricter anyway.
+  const words = new Set(t.insert_check.match(/[a-z_][a-z0-9_]*/gi) ?? []);
+  return !others.some((c) => words.has(c));
 }
 
 check(`the catalog names ${tables.length} org-scoped tables to drive`, tables.length >= 60, String(tables.length));
