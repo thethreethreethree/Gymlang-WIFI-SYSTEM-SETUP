@@ -348,6 +348,12 @@
       "question": "Chromium needs 57 system packages installed on the box to run headless. How do you want the browser tests handled?",
       "answer": "Install them on the box (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D056",
+      "question": "Everything I can move without you is done. What now?",
+      "answer": "You do the DNS record and Storage Box; I hold (Recommended)",
+      "status": "open"
     }
   ]
 }
