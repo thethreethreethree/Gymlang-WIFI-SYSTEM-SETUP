@@ -216,6 +216,18 @@
       "question": "Three sections closed. What next?",
       "answer": "Exercise the class-booking capacity race (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D034",
+      "question": "Section A's hardest item is closed. What next?",
+      "answer": "Prove the money paths — POS and invoicing (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D035",
+      "question": "Can a gym sell a product it doesn't have in stock? `record_sale` currently allows it and lets stock go negative.",
+      "answer": "Refuse the sale, and say how many are left (Recommended)",
+      "status": "open"
     }
   ]
 }
