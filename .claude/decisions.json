@@ -192,6 +192,12 @@
       "question": "Records ④ and ⑤ are DMARC — reporting policy, not delivery. How many do you want to add now?",
       "answer": "All five (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D030",
+      "question": "DNS is still pending on your side. What should I do next?",
+      "answer": "Write the handover document (Recommended)",
+      "status": "open"
     }
   ]
 }
