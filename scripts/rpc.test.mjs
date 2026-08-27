@@ -54,13 +54,33 @@ async function walk(dir) {
 }
 await walk(srcRoot);
 
+/**
+ * Argument names from an object literal, in BOTH forms JavaScript allows:
+ *   { p_org: orgId, p_kind: "day_pass" }   explicit
+ *   { p_org, p_email, p_role }             shorthand
+ *
+ * The first version of this only understood the explicit form, so it reported
+ * add_staff_member as unreachable when the function was perfectly fine — the
+ * call site just used shorthand. A checker that cries wolf gets ignored, which
+ * is worse than not having it.
+ */
+function argNames(objText) {
+  if (!objText) return [];
+  return objText
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => (part.includes(":") ? part.slice(0, part.indexOf(":")) : part).trim())
+    .filter((k) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k));
+}
+
 /** name -> Set of argument names, merged across every call site. */
 const calls = new Map();
 for (const f of files) {
   const src = await readFile(f, "utf8");
   for (const m of src.matchAll(/\.rpc\(\s*"([^"]+)"\s*(?:,\s*\{([^}]*)\})?/g)) {
     const name = m[1];
-    const args = [...(m[2] ?? "").matchAll(/([A-Za-z_][A-Za-z0-9_]*)\s*:/g)].map((a) => a[1]);
+    const args = argNames(m[2]);
     if (!calls.has(name)) calls.set(name, new Set());
     for (const a of args) calls.get(name).add(a);
   }
