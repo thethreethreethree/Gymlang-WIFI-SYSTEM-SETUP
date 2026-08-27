@@ -240,6 +240,48 @@
       "question": "The site is on its real domain. What next?",
       "answer": "You fix the DKIM record, I verify email end to end (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D038",
+      "question": "While you make that edit — anything you want me doing, or hold?",
+      "answer": "Hold — I'll verify the moment you say it's saved (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D039",
+      "question": "Given that breakdown, what closes the most ground next?",
+      "answer": "You do a browser pass, I fix what you find (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D040",
+      "question": "Do you want that pass as a file you can keep open while testing, or is in-chat fine?",
+      "answer": "In chat is fine — start now (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D041",
+      "question": "Which way do these new QR codes point? This decides the whole architecture, so I want it right before writing anything.",
+      "answer": "Gym displays, member scans with their phone (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D042",
+      "question": "\"All other QR related gym elements\" is open-ended, and I would rather enumerate than guess. Which do you actually want?",
+      "answer": "Day pass for a walk-in guest",
+      "status": "open"
+    },
+    {
+      "id": "D043",
+      "question": "A logo and brand colours inside a QR code have a real technical cost. How do you want that handled?",
+      "answer": "Brand it, but never below scanning contrast (Recommended)",
+      "status": "open"
+    },
+    {
+      "id": "D044",
+      "question": "\"Individual QR codes\" — one durable code per purpose, or a batch of single-use codes?",
+      "answer": "One durable code per purpose, per gym (Recommended)",
+      "status": "open"
     }
   ]
 }

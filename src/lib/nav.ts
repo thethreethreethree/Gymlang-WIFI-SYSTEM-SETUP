@@ -23,6 +23,10 @@ export const NAV_GROUPS: NavGroup[] = [
     links: [
       { href: "/dashboard/checkins", label: "Check-ins" },
       { href: "/dashboard/kiosk", label: "Kiosk" },
+      // Sits beside Kiosk because they are the two halves of the same job: Kiosk
+      // is staff scanning a member, QR codes is the gym being scanned BY a
+      // walk-in. A feature nobody can find is not a feature (AMD-006 layer 3).
+      { href: "/dashboard/qr-codes", label: "QR codes" },
       { href: "/dashboard/lockers", label: "Lockers" },
     ],
   },
