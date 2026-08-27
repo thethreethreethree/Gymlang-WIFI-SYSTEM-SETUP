@@ -37,7 +37,8 @@
     "test:isolation": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/isolation.test.mjs",
     "test:actionsfull": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/actions-full.test.mjs",
     "test:rpc": "node scripts/rpc.test.mjs",
-    "test:mailpath": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/mailpath.test.mjs"
+    "test:mailpath": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/mailpath.test.mjs",
+    "test:browser": "node --experimental-strip-types --import ./scripts/register-tsalias.mjs scripts/browser.test.mjs"
   },
   "dependencies": {
     "@supabase/postgrest-js": "^2.112.4",

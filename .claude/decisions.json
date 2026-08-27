@@ -342,6 +342,12 @@
       "question": "You chose email alerts, which depend on the mail path that isn't working yet. How should the monitor behave until DKIM is fixed?",
       "answer": "Build it now, write to disk, and start mailing once DKIM works (Recommended)",
       "status": "open"
+    },
+    {
+      "id": "D055",
+      "question": "Chromium needs 57 system packages installed on the box to run headless. How do you want the browser tests handled?",
+      "answer": "Install them on the box (Recommended)",
+      "status": "open"
     }
   ]
 }
